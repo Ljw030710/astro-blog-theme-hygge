@@ -1,0 +1,126 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const byYear = new Map<number, typeof posts>();
+for (const p of posts) {
+  const y = p.data.pubDate.getFullYear();
+  byYear.set(y, [...(byYear.get(y) ?? []), p]);
+}
+
+const tagCounts = new Map<string, number>();
+for (const p of posts) {
+  for (const t of p.data.tags) {
+    tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
+  }
+}
+
+const fmtShort = (d: Date) =>
+  `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+---
+
+<BaseLayout title="归档与标签">
+  <header class="page-head">
+    <div class="kicker font-mono">CHRONOLOGY · ARCHIVES</div>
+    <h1>文章归档</h1>
+    <p class="sub">共收录 {posts.length} 篇文章</p>
+
+    <div class="tags-cloud font-mono">
+      {[...tagCounts.entries()].map(([tag, count]) => (
+        <a href={`/tags/${encodeURIComponent(tag)}`} class="tag-pill">
+          #{tag} <span>({count})</span>
+        </a>
+      ))}
+    </div>
+  </header>
+
+  {[...byYear.entries()].map(([year, items]) => (
+    <section class="year-group">
+      <h2 class="year-heading font-mono">{year}</h2>
+      <ul class="archive-list">
+        {items.map((post) => (
+          <li>
+            <span class="archive-date font-mono">{fmtShort(post.data.pubDate)}</span>
+            <a href={`/posts/${post.id}`} class="archive-title">{post.data.title}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</BaseLayout>
+
+<style>
+  .page-head {
+    padding-bottom: 1.5rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .kicker {
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+  .page-head h1 {
+    margin: 0.35rem 0;
+    font-size: 1.65rem;
+  }
+  .sub {
+    margin: 0 0 1rem;
+    color: var(--fg-muted);
+    font-size: 0.9rem;
+  }
+  .tags-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .tag-pill {
+    font-size: 0.74rem;
+    padding: 0.22rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-elevated);
+    color: var(--fg-muted);
+  }
+  .tag-pill:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+  .year-group {
+    margin-bottom: 2.2rem;
+  }
+  .year-heading {
+    font-size: 1.05rem;
+    color: var(--accent);
+    margin: 0 0 0.85rem;
+  }
+  .archive-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .archive-list li {
+    display: flex;
+    align-items: baseline;
+    gap: 1.1rem;
+  }
+  .archive-date {
+    font-size: 0.78rem;
+    color: var(--fg-faint);
+    flex-shrink: 0;
+  }
+  .archive-title {
+    font-size: 0.98rem;
+    transition: color 0.15s ease;
+  }
+  .archive-title:hover {
+    color: var(--accent);
+  }
+</style>

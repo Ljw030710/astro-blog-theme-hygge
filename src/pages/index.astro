@@ -1,0 +1,185 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PreludeMotif from '../components/PreludeMotif.astro';
+import { SITE_CONFIG } from '../config/site.config';
+import { generatePrelude } from '../lib/motifs';
+import { getReadingStats, formatSlashDate } from '../lib/readingStats';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
+---
+
+<BaseLayout>
+  <header class="home-hero">
+    <div class="hero-kicker font-mono">{SITE_CONFIG.kicker}</div>
+    <h1 class="hero-title">{SITE_CONFIG.title}</h1>
+    {SITE_CONFIG.description && <p class="hero-sub">{SITE_CONFIG.description}</p>}
+
+    <div class="hero-prelude">
+      <PreludeMotif seedKey="iolzyy-index-overture" family="chebyshev-fan" compact />
+    </div>
+
+    {allTags.length > 0 && (
+      <div class="tag-strip font-mono" aria-label="文章标签筛选">
+        <span class="tag-strip-label">TAGS:</span>
+        {allTags.map((tag) => (
+          <a href={`/tags/${encodeURIComponent(tag)}`} class="tag-chip">#{tag}</a>
+        ))}
+      </div>
+    )}
+  </header>
+
+  <section class="post-feed" aria-label="最新文章">
+    {posts.map((post, index) => {
+      const seedKey = post.data.motif?.seed || post.id;
+      const motif = generatePrelude(seedKey, post.data.motif?.prelude);
+      const opusNum = String(post.data.opus ?? posts.length - index).padStart(2, '0');
+      const stats = getReadingStats(post.body);
+      return (
+        <article class="post-card">
+          <a href={`/posts/${post.id}`} class="card-link">
+            <div class="card-meta-top font-mono">
+              <span class="opus-tag">OP. {opusNum} · {motif.intervalLatin} · {motif.intervalRatio}</span>
+              <span class="specimen-tag">{motif.code} · {motif.nameZh} · {motif.hexBadge}</span>
+            </div>
+            <h2 class="card-title">{post.data.title}</h2>
+            {post.data.description && <p class="card-desc">{post.data.description}</p>}
+          </a>
+          <div class="card-footer font-mono">
+            <span>{formatSlashDate(post.data.pubDate)}</span>
+            {post.data.updatedDate && (
+              <>
+                <span>·</span>
+                <span class="updated-chip">修订于 {formatSlashDate(post.data.updatedDate)}</span>
+              </>
+            )}
+            <span>·</span>
+            <span>{stats.wordsLabel}</span>
+            <span>·</span>
+            <span>约 {stats.minutes} 分钟</span>
+            {post.data.tags.map((t) => (
+              <a href={`/tags/${encodeURIComponent(t)}`} class="card-tag">#{t}</a>
+            ))}
+          </div>
+        </article>
+      );
+    })}
+  </section>
+</BaseLayout>
+
+<style>
+  .home-hero {
+    padding-bottom: 2rem;
+    margin-bottom: 2.2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-kicker {
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+    margin-bottom: 0.45rem;
+  }
+  .hero-title {
+    font-size: 2.1rem;
+    font-weight: 600;
+    margin: 0 0 0.45rem;
+    letter-spacing: 0.01em;
+  }
+  .hero-sub {
+    margin: 0 0 1.5rem;
+    color: var(--fg-muted);
+    font-size: 0.95rem;
+  }
+  .hero-prelude {
+    margin: 1.25rem 0 1.35rem;
+  }
+  .tag-strip {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    font-size: 0.73rem;
+  }
+  .tag-strip-label {
+    color: var(--fg-faint);
+  }
+  .tag-chip {
+    padding: 0.18rem 0.55rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--fg-muted);
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .tag-chip:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+  .post-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 2.1rem;
+  }
+  .post-card {
+    padding-bottom: 2.1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .post-card:last-child {
+    border-bottom: none;
+  }
+  .card-link {
+    display: block;
+  }
+  .card-meta-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.45rem;
+    flex-wrap: wrap;
+  }
+  .opus-tag {
+    color: var(--accent);
+  }
+  .specimen-tag {
+    color: var(--fg-faint);
+  }
+  .card-title {
+    margin: 0 0 0.5rem;
+    font-size: 1.34rem;
+    font-weight: 600;
+    line-height: 1.42;
+    color: var(--fg);
+    transition: color 0.15s ease;
+  }
+  .card-link:hover .card-title {
+    color: var(--accent);
+  }
+  .card-desc {
+    margin: 0 0 0.85rem;
+    font-size: 0.92rem;
+    color: var(--fg-muted);
+    line-height: 1.7;
+  }
+  .card-footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    font-size: 0.73rem;
+    color: var(--fg-faint);
+  }
+  .card-tag {
+    color: var(--fg-muted);
+    transition: color 0.15s ease;
+  }
+  .card-tag:hover {
+    color: var(--accent);
+  }
+</style>

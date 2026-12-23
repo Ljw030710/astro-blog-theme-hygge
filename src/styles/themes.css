@@ -1,0 +1,49 @@
+/* ==========================================================================
+   Pluggable Theme Token System (3 Curated Minimalist Presets)
+   To add a new theme preset later: define [data-theme="your-theme"] tokens
+   and register its label in src/config/site.config.ts!
+   ========================================================================== */
+
+:root,
+[data-theme="paper"] {
+  color-scheme: light;
+  --bg: #faf8f4;
+  --bg-elevated: #f2efe8;
+  --bg-subtle: #ede9e0;
+  --fg: #1d1e20;
+  --fg-muted: #615f5a;
+  --fg-faint: #949088;
+  --border: #e3dfd6;
+  --border-strong: #ccc6ba;
+  --accent: #c4452d;
+  --accent-soft: rgba(196, 69, 45, 0.10);
+  --curve-primary: #222428;
+  --curve-secondary: #686b73;
+  --curve-tertiary: #a7a9b0;
+  --curve-axis: #cfcabe;
+  --node-accent: #c4452d;
+  --code-bg: #f3f0e8;
+  --selection: rgba(196, 69, 45, 0.18);
+}
+
+[data-theme="obsidian"] {
+  color-scheme: dark;
+  --bg: #0c0e11;
+  --bg-elevated: #13161b;
+  --bg-subtle: #171b22;
+  --fg: #e8e5df;
+  --fg-muted: #98958e;
+  --fg-faint: #5e5d59;
+  --border: #232730;
+  --border-strong: #323744;
+  --accent: #e05a47;
+  --accent-soft: rgba(224, 90, 71, 0.14);
+  --curve-primary: #dedbd4;
+  --curve-secondary: #8a909e;
+  --curve-tertiary: #4c5260;
+  --curve-axis: #2d323d;
+  --node-accent: #e05a47;
+  --code-bg: #12151a;
+  --selection: rgba(224, 90, 71, 0.28);
+}
+

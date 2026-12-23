@@ -1,0 +1,95 @@
+---
+import { generatePrelude, type MotifRenderResult } from '../lib/motifs';
+
+interface Props {
+  seedKey: string;
+  family?: string;
+  compact?: boolean;
+  precomputed?: MotifRenderResult;
+}
+
+const { seedKey, family, compact = false, precomputed } = Astro.props;
+const motif = precomputed ?? generatePrelude(seedKey, family);
+
+const strokeColor = (tier: 'primary' | 'secondary' | 'tertiary') =>
+  tier === 'primary'
+    ? 'var(--curve-primary)'
+    : tier === 'secondary'
+      ? 'var(--curve-secondary)'
+      : 'var(--curve-tertiary)';
+---
+
+<figure class:list={['motif-frame prelude-motif', { compact }]} data-motif-code={motif.code}>
+  <svg viewBox={motif.viewBox} role="img" aria-label={`Mathematical prelude motif: ${motif.nameEn}`}>
+    {motif.axisLines.map((ln) => (
+      <line
+        x1={ln.x1}
+        y1={ln.y1}
+        x2={ln.x2}
+        y2={ln.y2}
+        stroke="var(--curve-axis)"
+        stroke-width="0.85"
+      />
+    ))}
+    {motif.curves.map((c) => (
+      <path
+        d={c.d}
+        fill="none"
+        stroke={strokeColor(c.tier)}
+        stroke-width={c.strokeWidth ?? 0.9}
+        stroke-opacity={c.opacity ?? 0.85}
+        stroke-dasharray={c.dasharray}
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    ))}
+    {motif.nodes.map((n) => (
+      <circle
+        cx={n.cx.toFixed(2)}
+        cy={n.cy.toFixed(2)}
+        r={n.r}
+        fill={n.accent ? 'var(--node-accent)' : 'var(--curve-secondary)'}
+        fill-opacity={n.opacity ?? 1}
+      />
+    ))}
+  </svg>
+  <figcaption class="motif-caption font-mono">
+    <span class="motif-cap-left">PRELUDE · {motif.nameEn}</span>
+    <span class="motif-cap-mid">{motif.formula}</span>
+    <span class="motif-cap-right">{motif.intervalRatio} · {motif.hexBadge}</span>
+  </figcaption>
+</figure>
+
+<style>
+  .prelude-motif {
+    margin: 0 0 1.85rem;
+    padding: 0;
+  }
+  .prelude-motif.compact {
+    margin: 0;
+  }
+  .motif-caption {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.45rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    color: var(--fg-faint);
+    flex-wrap: wrap;
+  }
+  .motif-cap-mid {
+    font-style: italic;
+    letter-spacing: 0.02em;
+    color: var(--fg-muted);
+    opacity: 0.82;
+  }
+  @media (max-width: 640px) {
+    .motif-cap-mid {
+      display: none;
+    }
+  }
+</style>

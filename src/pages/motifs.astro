@@ -1,0 +1,299 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PreludeMotif from '../components/PreludeMotif.astro';
+import CodaMotif from '../components/CodaMotif.astro';
+import { getPreludeFamilies, getCodaFamilies } from '../lib/motifs';
+
+const preludes = getPreludeFamilies();
+const codas = getCodaFamilies();
+const defaultSeed = 'hygge-harmonic-specimen';
+---
+
+<BaseLayout
+  title="确定性数学音乐函数族图鉴"
+  description="基于 31-bit Park-Miller PRNG 的 8 组篇头函数族与 7 组篇尾几何徽章图鉴及实时种子实验室"
+>
+  <header class="plate-header">
+    <div class="plate-kicker font-mono">SRC / LIB / MOTIFS · SPECIMEN PLATE</div>
+    <div class="plate-title-row">
+      <h1>确定性数学音乐函数族图鉴 · Motif Families</h1>
+      <span class="plate-spec font-mono">31-bit Park-Miller PRNG · 8 Preludes + 7 Codas</span>
+    </div>
+    <p class="plate-desc">
+      每篇文章根据其标识符（Slug 或自定义种子）确定性映射出一组唯一的篇头谐波曲线与篇尾几何印章。无需手动配图，同一篇文章在任何时间编译都保持相同的数学签名；你也可以在下方输入任意新文章标题，实时预览全部 15 个函数族在不同种子下的形态变化。
+    </p>
+
+    <div class="seed-lab font-sans">
+      <label for="seed-input" class="seed-label font-mono">LIVE SEED LAB:</label>
+      <input
+        id="seed-input"
+        type="text"
+        value={defaultSeed}
+        placeholder="输入任意文章标题或种子（如：transformer-attention-notes）"
+        class="font-mono"
+      />
+      <button type="button" id="random-seed-btn" class="random-btn font-mono">随机种子 ↻</button>
+    </div>
+  </header>
+
+  <section class="plate-section">
+    <div class="section-bar font-mono">
+      <span>I · ARTICLE PRELUDE FAMILIES（篇头 · {preludes.length}）</span>
+      <span>generatePrelude(seed, familyId)</span>
+    </div>
+
+    <div class="prelude-grid">
+      {preludes.map((p) => (
+        <div class="specimen-card" data-prelude-card={p.id}>
+          <div class="card-head font-mono">
+            <span><strong>{p.code}</strong> · {p.id} · {p.nameZh}</span>
+            <span class="seed-readout" data-seed-badge>seed: "{defaultSeed}"</span>
+          </div>
+          <div class="svg-mount">
+            <PreludeMotif seedKey={`${defaultSeed}-${p.id}`} family={p.id} compact />
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="plate-section">
+    <div class="section-bar font-mono">
+      <span>II · ARTICLE CODA FAMILIES（篇尾 · {codas.length}）</span>
+      <span>generateCoda(seed, familyId)</span>
+    </div>
+
+    <div class="coda-grid">
+      {codas.map((c) => (
+        <div class="specimen-card" data-coda-card={c.id}>
+          <div class="card-head font-mono">
+            <span><strong>{c.code}</strong> · {c.nameZh}</span>
+            <span class="seed-readout" data-seed-badge>{c.id}</span>
+          </div>
+          <div class="svg-mount">
+            <CodaMotif seedKey={`${defaultSeed}-${c.id}`} family={c.id} compact />
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <script>
+    import { generatePrelude, generateCoda, type MotifRenderResult } from '../lib/motifs';
+
+    const strokeVar = (tier: 'primary' | 'secondary' | 'tertiary') =>
+      tier === 'primary'
+        ? 'var(--curve-primary)'
+        : tier === 'secondary'
+          ? 'var(--curve-secondary)'
+          : 'var(--curve-tertiary)';
+
+    function renderSvgHtml(m: MotifRenderResult, isCoda = false): string {
+      const lines = m.axisLines
+        .map(
+          (l) =>
+            `<line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="var(--curve-axis)" stroke-width="0.85" />`
+        )
+        .join('');
+      const paths = m.curves
+        .map(
+          (c) =>
+            `<path d="${c.d}" fill="none" stroke="${strokeVar(c.tier)}" stroke-width="${c.strokeWidth ?? 0.9}" stroke-opacity="${c.opacity ?? 0.86}" ${c.dasharray ? `stroke-dasharray="${c.dasharray}"` : ''} stroke-linecap="round" stroke-linejoin="round" />`
+        )
+        .join('');
+      const nodes = m.nodes
+        .map(
+          (n) =>
+            `<circle cx="${n.cx.toFixed(2)}" cy="${n.cy.toFixed(2)}" r="${n.r}" fill="${n.accent ? 'var(--node-accent)' : 'var(--curve-secondary)'}" fill-opacity="${n.opacity ?? 1}" />`
+        )
+        .join('');
+
+      if (isCoda) {
+        return `
+          <figure class="motif-frame coda-motif compact">
+            <div style="max-width:440px;margin:0 auto">
+              <svg viewBox="${m.viewBox}">${lines}${paths}${nodes}</svg>
+            </div>
+            <figcaption class="font-mono" style="margin-top:0.35rem;font-size:0.66rem;color:var(--fg-faint);text-align:center">
+              FINE · ${m.nameEn} · <i>${m.formula}</i> · ${m.hexBadge}
+            </figcaption>
+          </figure>
+        `;
+      }
+
+      return `
+        <figure class="motif-frame prelude-motif compact">
+          <svg viewBox="${m.viewBox}">${lines}${paths}${nodes}</svg>
+          <figcaption class="font-mono" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-top:0.45rem;padding-top:0.45rem;border-top:1px solid var(--border);font-size:0.66rem;color:var(--fg-faint)">
+            <span>PRELUDE · ${m.nameEn}</span>
+            <span style="font-style:italic;color:var(--fg-muted);opacity:0.82">${m.formula}</span>
+            <span>${m.intervalRatio} · ${m.hexBadge}</span>
+          </figcaption>
+        </figure>
+      `;
+    }
+
+    const input = document.getElementById('seed-input') as HTMLInputElement | null;
+    const randBtn = document.getElementById('random-seed-btn');
+
+    function refreshAll(seed: string) {
+      const clean = seed.trim() || 'iolzyy';
+      document.querySelectorAll<HTMLElement>('[data-prelude-card]').forEach((card) => {
+        const id = card.dataset.preludeCard!;
+        const m = generatePrelude(`${clean}-${id}`, id);
+        const mount = card.querySelector('.svg-mount');
+        const badge = card.querySelector('[data-seed-badge]');
+        if (mount) mount.innerHTML = renderSvgHtml(m, false);
+        if (badge) badge.textContent = `${m.intervalLatin} · ${m.hexBadge}`;
+      });
+      document.querySelectorAll<HTMLElement>('[data-coda-card]').forEach((card) => {
+        const id = card.dataset.codaCard!;
+        const m = generateCoda(`${clean}-${id}`, id);
+        const mount = card.querySelector('.svg-mount');
+        const badge = card.querySelector('[data-seed-badge]');
+        if (mount) mount.innerHTML = renderSvgHtml(m, true);
+        if (badge) badge.textContent = m.hexBadge;
+      });
+    }
+
+    const SAMPLES = [
+      'qwen2-vl-lora-finetuning',
+      'cs61b-graph-algorithms',
+      'euler-identity-harmony',
+      'pythagorean-comma-notes',
+      'cuda-nvjitlink-debugging',
+      'fourier-epicycles-lab',
+    ];
+
+    input?.addEventListener('input', () => refreshAll(input.value));
+    randBtn?.addEventListener('click', () => {
+      if (!input) return;
+      const pick = SAMPLES[Math.floor(Math.random() * SAMPLES.length)] + '-' + Math.floor(Math.random() * 99);
+      input.value = pick;
+      refreshAll(pick);
+    });
+  </script>
+</BaseLayout>
+
+<style>
+  .plate-header {
+    padding-bottom: 1.5rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .plate-kicker {
+    font-size: 0.67rem;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    margin-bottom: 0.35rem;
+  }
+  .plate-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .plate-title-row h1 {
+    margin: 0;
+    font-size: 1.48rem;
+  }
+  .plate-spec {
+    font-size: 0.7rem;
+    color: var(--fg-faint);
+  }
+  .plate-desc {
+    font-size: 0.89rem;
+    color: var(--fg-muted);
+    margin: 0.75rem 0 1.2rem;
+  }
+  .seed-lab {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-elevated);
+  }
+  .seed-label {
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+  #seed-input {
+    flex: 1;
+    min-width: 180px;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.78rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--fg);
+    outline: none;
+  }
+  #seed-input:focus {
+    border-color: var(--accent);
+  }
+  .random-btn {
+    padding: 0.36rem 0.7rem;
+    font-size: 0.73rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-subtle);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .random-btn:hover {
+    border-color: var(--accent);
+  }
+  .plate-section {
+    margin-bottom: 2.6rem;
+  }
+  .section-bar {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.71rem;
+    letter-spacing: 0.08em;
+    color: var(--fg-muted);
+    padding-bottom: 0.5rem;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .prelude-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .coda-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .specimen-card {
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-elevated);
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.7rem;
+    color: var(--fg-muted);
+    margin-bottom: 0.55rem;
+  }
+  .card-head strong {
+    color: var(--accent);
+  }
+  .seed-readout {
+    color: var(--fg-faint);
+  }
+  @media (max-width: 640px) {
+    .coda-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

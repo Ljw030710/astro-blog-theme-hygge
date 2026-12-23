@@ -1,0 +1,197 @@
+---
+import 'katex/dist/katex.min.css';
+import '../styles/global.css';
+import { SITE_CONFIG } from '../config/site.config';
+import LeftRail from '../components/LeftRail.astro';
+import SearchModal from '../components/SearchModal.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogType?: 'website' | 'article';
+}
+
+const { title, description = SITE_CONFIG.description, ogType = 'website' } = Astro.props;
+const pageTitle = title ? `${title} · ${SITE_CONFIG.title}` : `${SITE_CONFIG.title} — ${SITE_CONFIG.subtitle}`;
+const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? SITE_CONFIG.siteUrl).toString();
+const ogImageURL = new URL('/favicon.svg', Astro.site ?? SITE_CONFIG.siteUrl).toString();
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme={SITE_CONFIG.defaultTheme}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE_CONFIG.author} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalURL} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${SITE_CONFIG.title} RSS Feed`}
+      href="/rss.xml"
+    />
+
+    <!-- Open Graph / Social Preview Card -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE_CONFIG.title} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:image" content={ogImageURL} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+
+    <script is:inline define:vars={{ defaultTheme: SITE_CONFIG.defaultTheme }}>
+      (function () {
+        try {
+          localStorage.removeItem('iolzyy-theme');
+          let saved = localStorage.getItem('hygge-theme') || defaultTheme;
+          if (saved !== 'obsidian' && saved !== 'paper') saved = defaultTheme;
+          document.documentElement.setAttribute('data-theme', saved);
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
+    <div class="app-shell">
+      <LeftRail />
+      <main class="main-column">
+        <slot />
+      </main>
+    </div>
+    <SearchModal />
+
+    <!-- Native Minimalist Image Lightbox -->
+    <dialog id="img-lightbox" class="img-lightbox" aria-label="图片放大预览">
+      <figure class="lightbox-figure">
+        <img id="lightbox-img" src="" alt="" />
+        <figcaption id="lightbox-caption" class="font-mono"></figcaption>
+      </figure>
+    </dialog>
+
+    <script>
+      // Theme preset controller
+      function syncThemeButtons(current: string) {
+        document.querySelectorAll<HTMLButtonElement>('[data-set-theme]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.setTheme === current);
+        });
+      }
+
+      const initTheme = document.documentElement.getAttribute('data-theme') || 'paper';
+      syncThemeButtons(initTheme);
+
+      document.querySelectorAll<HTMLButtonElement>('[data-set-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.dataset.setTheme || 'paper';
+          document.documentElement.setAttribute('data-theme', next);
+          localStorage.setItem('hygge-theme', next);
+          syncThemeButtons(next);
+        });
+      });
+
+      // Reading progress hairline
+      const bar = document.getElementById('reading-progress');
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (!bar) return;
+          const max = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0;
+          bar.style.width = `${pct}%`;
+        },
+        { passive: true }
+      );
+
+      // One-click copy button for every code block
+      document.querySelectorAll('.prose pre').forEach((pre) => {
+        if (pre.querySelector('.code-copy-btn')) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'code-copy-btn';
+        btn.textContent = '复制';
+        btn.addEventListener('click', async () => {
+          const code = pre.querySelector('code')?.innerText ?? '';
+          await navigator.clipboard.writeText(code);
+          btn.textContent = '已复制 ✓';
+          setTimeout(() => (btn.textContent = '复制'), 1500);
+        });
+        pre.appendChild(btn);
+      });
+
+      // Click-to-zoom Lightbox for article images
+      const lightbox = document.getElementById('img-lightbox') as HTMLDialogElement | null;
+      const lbImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
+      const lbCap = document.getElementById('lightbox-caption');
+
+      document.querySelectorAll<HTMLImageElement>('.prose img').forEach((img) => {
+        img.addEventListener('click', () => {
+          if (!lightbox || !lbImg) return;
+          lbImg.src = img.src;
+          lbImg.alt = img.alt || '';
+          if (lbCap) {
+            lbCap.textContent = img.alt ? `${img.alt} · 点击任意处或按 ESC 关闭` : '点击任意处或按 ESC 关闭';
+          }
+          lightbox.showModal();
+        });
+      });
+
+      lightbox?.addEventListener('click', () => lightbox.close());
+    </script>
+
+    <style>
+      .reading-progress {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 2px;
+        width: 0%;
+        background: var(--accent);
+        z-index: 50;
+        transition: width 0.08s linear;
+      }
+      .main-column {
+        min-width: 0;
+      }
+      .img-lightbox {
+        padding: 1.25rem;
+        border: none;
+        background: transparent;
+        max-width: 95vw;
+        max-height: 92vh;
+        cursor: zoom-out;
+        outline: none;
+      }
+      .img-lightbox::backdrop {
+        background: rgba(10, 12, 15, 0.82);
+        backdrop-filter: blur(5px);
+      }
+      .lightbox-figure {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.65rem;
+      }
+      #lightbox-img {
+        max-width: 92vw;
+        max-height: 82vh;
+        width: auto;
+        height: auto;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 24px 72px rgba(0, 0, 0, 0.55);
+        background: #fff;
+      }
+      #lightbox-caption {
+        font-size: 0.73rem;
+        color: #d6d3cc;
+        letter-spacing: 0.05em;
+      }
+    </style>
+  </body>
+</html>

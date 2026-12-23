@@ -1,0 +1,277 @@
+---
+import { SITE_CONFIG } from '../config/site.config';
+import ExtensionSlot from './ExtensionSlot.astro';
+
+const pathname = Astro.url.pathname;
+const isActive = (href: string) =>
+  href === '/' ? pathname === '/' || pathname.startsWith('/posts') : pathname.startsWith(href);
+---
+
+<aside class="left-rail">
+  <div class="rail-sticky">
+    <div class="brand-block">
+      <a href="/" class="brand-mark">
+        <span class="monogram">{SITE_CONFIG.title.slice(0, 1).toLowerCase()}<span class="prime">′</span></span>
+        <span class="brand-name font-mono">{SITE_CONFIG.title}</span>
+      </a>
+      <div class="series-tag font-mono">SERIES · 01</div>
+    </div>
+
+    <nav class="rail-nav font-sans" aria-label="主导航">
+      {SITE_CONFIG.nav.map((item) => (
+        <a
+          href={item.href}
+          class:list={['nav-link', { active: isActive(item.href) }]}
+          target={item.external ? '_blank' : undefined}
+        >
+          <span class="active-tick" aria-hidden="true"></span>
+          <span>{item.label}</span>
+        </a>
+      ))}
+    </nav>
+
+    <div class="rail-footer font-sans">
+      {SITE_CONFIG.features.search && (
+        <button type="button" class="search-trigger font-mono" id="open-search-btn" aria-label="站内检索">
+          <span>检索</span>
+          <kbd>/</kbd>
+        </button>
+      )}
+
+      <div class="theme-switcher" role="group" aria-label="切换简约主题预设">
+        <div class="switcher-label font-mono">THEME PRESET</div>
+        <div class="preset-pills">
+          {SITE_CONFIG.themes.map((t) => (
+            <button
+              type="button"
+              class="preset-btn font-sans"
+              data-set-theme={t.id}
+              title={t.description}
+            >
+              {t.label.slice(0, 2)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="ext-links font-mono">
+        <a href={SITE_CONFIG.githubUrl} target="_blank" rel="noopener" class="gh-link">
+          GitHub ↗
+        </a>
+        <span class="ext-dot">·</span>
+        <a href="/rss.xml" target="_blank" rel="noopener" class="gh-link" title="RSS 订阅源">
+          RSS ↗
+        </a>
+      </div>
+
+      <ExtensionSlot name="sidebar-bottom" />
+    </div>
+  </div>
+</aside>
+
+<style>
+  .left-rail {
+    position: relative;
+  }
+  .rail-sticky {
+    position: sticky;
+    top: 2.5rem;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 5.5rem);
+    justify-content: space-between;
+    gap: 2rem;
+  }
+  .brand-block {
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand-mark {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .monogram {
+    font-size: 1.65rem;
+    font-style: italic;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--fg);
+  }
+  .prime {
+    color: var(--accent);
+    margin-left: 1px;
+  }
+  .brand-name {
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
+    color: var(--fg-muted);
+  }
+  .series-tag {
+    margin-top: 0.85rem;
+    font-size: 0.63rem;
+    letter-spacing: 0.18em;
+    color: var(--fg-faint);
+  }
+  .rail-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: auto 0;
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.86rem;
+    color: var(--fg-faint);
+    padding: 0.2rem 0;
+    transition: color 0.15s ease;
+  }
+  .nav-link:hover {
+    color: var(--fg-muted);
+  }
+  .nav-link.active {
+    color: var(--fg);
+    font-weight: 500;
+  }
+  .active-tick {
+    width: 10px;
+    height: 1px;
+    background: transparent;
+    transition: background-color 0.15s ease, width 0.15s ease;
+  }
+  .nav-link.active .active-tick {
+    width: 14px;
+    background: var(--accent);
+  }
+  .rail-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .search-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0.36rem 0.55rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--fg-muted);
+    font-size: 0.74rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .search-trigger:hover {
+    border-color: var(--border-strong);
+    color: var(--fg);
+  }
+  .search-trigger kbd {
+    font-size: 0.68rem;
+    padding: 0.05rem 0.35rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+    color: var(--fg-faint);
+  }
+  .switcher-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    color: var(--fg-faint);
+    margin-bottom: 0.38rem;
+  }
+  .preset-pills {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.35rem;
+  }
+  .preset-btn {
+    padding: 0.28rem 0.2rem;
+    font-size: 0.72rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--fg-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .preset-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--fg);
+  }
+  .preset-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--fg);
+    font-weight: 500;
+  }
+  .ext-links {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .ext-dot {
+    color: var(--fg-faint);
+    font-size: 0.7rem;
+  }
+  .gh-link {
+    font-size: 0.71rem;
+    color: var(--fg-faint);
+    transition: color 0.15s ease;
+  }
+  .gh-link:hover {
+    color: var(--fg);
+  }
+
+  @media (max-width: 880px) {
+    .rail-sticky {
+      position: static;
+      min-height: auto;
+      gap: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-block {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 0.5rem;
+    }
+    .brand-mark {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    .rail-nav {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .active-tick {
+      display: none;
+    }
+    .rail-footer {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 0.65rem;
+    }
+    .search-trigger {
+      width: auto;
+      gap: 0.5rem;
+    }
+    .switcher-label {
+      display: none;
+    }
+    .preset-pills {
+      display: inline-flex;
+    }
+    .preset-btn {
+      padding: 0.25rem 0.55rem;
+    }
+  }
+</style>

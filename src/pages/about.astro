@@ -1,0 +1,56 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PreludeMotif from '../components/PreludeMotif.astro';
+import CodaMotif from '../components/CodaMotif.astro';
+import { SITE_CONFIG } from '../config/site.config';
+---
+
+<BaseLayout title="关于" description={`关于 ${SITE_CONFIG.title} — ${SITE_CONFIG.description}`}>
+  <article class="about-page">
+    <PreludeMotif seedKey="about-quiet-corner" family="dipole-stream" />
+
+    <header class="about-head">
+      <div class="about-kicker font-mono">ABOUT · QUIET CORNER</div>
+      <h1 class="about-title">关于 {SITE_CONFIG.title}</h1>
+    </header>
+
+    <div class="prose drop-cap">
+      <p>
+        <strong>Hygge</strong> 源自北欧日常语境，指一种安静、温润、不被外界催促的自在状态。这里是用 <strong>Astro Theme Hygge</strong> 搭建的极简个人博客空间，用来安放思考、技术笔记与日常随笔。
+      </p>
+
+      <p>
+        你可以在 <code>src/pages/about.astro</code> 中自由编辑这段自我介绍，并在 <code>src/config/site.config.ts</code> 中修改站点名称、签名与社交链接。
+      </p>
+
+      <h2>联系与订阅</h2>
+      <ul>
+        <li>
+          <strong>GitHub</strong>：<a href={SITE_CONFIG.githubUrl} target="_blank" rel="noopener">{SITE_CONFIG.githubUrl.replace(/^https?:\/\//, '')}</a>
+        </li>
+        <li>
+          <strong>RSS 订阅</strong>：<a href="/rss.xml">/rss.xml</a>（支持任意 RSS 阅读器订阅更新）
+        </li>
+      </ul>
+    </div>
+
+    <CodaMotif seedKey="about-quiet-corner" family="harmonic-rose" />
+  </article>
+</BaseLayout>
+
+<style>
+  .about-head {
+    margin-bottom: 1.5rem;
+  }
+  .about-kicker {
+    font-size: 0.69rem;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    margin-bottom: 0.45rem;
+  }
+  .about-title {
+    margin: 0;
+    font-size: 1.82rem;
+    font-weight: 600;
+  }
+</style>

@@ -1,0 +1,82 @@
+---
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: Heading[];
+}
+
+const { headings } = Astro.props;
+const h2s = headings.filter((h) => h.depth === 2);
+
+const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
+const toRoman = (idx: number) => ROMAN[idx] ?? `${idx + 1}.`;
+---
+
+{h2s.length > 1 && (
+  <nav class="roman-toc font-sans" aria-label="本文目录">
+    <div class="toc-label font-mono">─ 本文目录</div>
+    <ol class="toc-grid">
+      {h2s.map((h, idx) => (
+        <li>
+          <a href={`#${h.slug}`}>
+            <span class="roman-num font-mono">{toRoman(idx)}</span>
+            <span class="toc-text">{h.text.replace(/^[一二三四五六七八九十]+、/, '')}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </nav>
+)}
+
+<style>
+  .roman-toc {
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.1rem;
+  }
+  .toc-label {
+    font-size: 0.69rem;
+    color: var(--fg-faint);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.65rem;
+  }
+  .toc-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 0.75rem;
+    border-left: 1px solid var(--border-strong);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.42rem 1.75rem;
+  }
+  .toc-grid a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    font-size: 0.83rem;
+    color: var(--fg-muted);
+    transition: color 0.15s ease;
+  }
+  .toc-grid a:hover {
+    color: var(--fg);
+  }
+  .roman-num {
+    font-style: italic;
+    font-size: 0.76rem;
+    color: var(--accent);
+    min-width: 1.25rem;
+  }
+  .toc-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @media (max-width: 600px) {
+    .toc-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

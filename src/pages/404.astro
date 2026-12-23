@@ -1,0 +1,91 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CodaMotif from '../components/CodaMotif.astro';
+---
+
+<BaseLayout title="404 · 未找到页面" description="页面不存在或已迁移至新地址">
+  <section class="not-found">
+    <div class="nf-kicker font-mono">ERR · 404 · PAGE NOT FOUND</div>
+    <h1 class="nf-title">这一页似乎散落在旧时光里</h1>
+    <p class="nf-desc" id="redirect-notice">
+      你访问的链接不存在，或已在站点重构后迁移至新的路径。
+    </p>
+
+    <div class="nf-actions font-mono">
+      <a href="/" class="nf-btn primary">← 返回首页</a>
+      <a href="/archives" class="nf-btn">浏览全部归档</a>
+    </div>
+
+    <div class="nf-motif">
+      <CodaMotif seedKey="theme-404-sinc-cadence" family="sinc-decay" />
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      // 可在此配置旧博客（如 Hexo / Hugo / WordPress）历史链接到新路径的自动跳转规则：
+      // 例如：{ match: 'old-post-slug', target: '/posts/new-post-slug/' }
+      var p = decodeURIComponent(window.location.pathname || '');
+      var legacyMap = [];
+      for (var i = 0; i < legacyMap.length; i++) {
+        if (p.indexOf(legacyMap[i].match) !== -1) {
+          var notice = document.getElementById('redirect-notice');
+          if (notice) {
+            notice.textContent = '检测到旧版文章链接，正在为你自动跳转至新地址…';
+          }
+          window.location.replace(legacyMap[i].target);
+          return;
+        }
+      }
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .not-found {
+    padding: 3rem 0 2rem;
+  }
+  .nf-kicker {
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+    margin-bottom: 0.6rem;
+  }
+  .nf-title {
+    font-size: 1.85rem;
+    font-weight: 600;
+    margin: 0 0 0.85rem;
+  }
+  .nf-desc {
+    color: var(--fg-muted);
+    font-size: 0.96rem;
+    margin: 0 0 1.8rem;
+  }
+  .nf-actions {
+    display: flex;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    margin-bottom: 2.5rem;
+  }
+  .nf-btn {
+    font-size: 0.78rem;
+    padding: 0.48rem 0.95rem;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    color: var(--fg-muted);
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .nf-btn:hover {
+    border-color: var(--accent);
+    color: var(--fg);
+  }
+  .nf-btn.primary {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--fg);
+  }
+  .nf-motif {
+    margin-top: 2rem;
+  }
+</style>

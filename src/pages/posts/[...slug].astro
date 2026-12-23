@@ -1,0 +1,524 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import RomanToc from '../../components/RomanToc.astro';
+import PreludeMotif from '../../components/PreludeMotif.astro';
+import CodaMotif from '../../components/CodaMotif.astro';
+import ExtensionSlot from '../../components/ExtensionSlot.astro';
+import { SITE_CONFIG } from '../../config/site.config';
+import { generatePrelude } from '../../lib/motifs';
+import { getReadingStats, formatSlashDate } from '../../lib/readingStats';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+  );
+  return posts.map((post, idx) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      opusDefault: posts.length - idx,
+      prevPost: posts[idx + 1] ?? null,
+      nextPost: posts[idx - 1] ?? null,
+    },
+  }));
+}
+
+const { post, opusDefault, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+
+const showMotif = SITE_CONFIG.features.motifs && (post.data.motif?.enabled ?? true);
+const seedKey = post.data.motif?.seed || post.id;
+const prelude = generatePrelude(seedKey, post.data.motif?.prelude);
+const opusStr = String(post.data.opus ?? opusDefault).padStart(2, '0');
+
+const dateStr = formatSlashDate(post.data.pubDate);
+const updatedStr = post.data.updatedDate ? formatSlashDate(post.data.updatedDate) : null;
+const stats = getReadingStats(post.body);
+
+const tocItems = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
+let h2Counter = 0;
+---
+
+<BaseLayout title={post.data.title} description={post.data.description} ogType="article">
+  <article class="monograph-article" id="article-top">
+    {SITE_CONFIG.features.toc && <RomanToc headings={headings} />}
+
+    {showMotif && <PreludeMotif seedKey={seedKey} family={post.data.motif?.prelude} precomputed={prelude} />}
+
+    <header class="article-header">
+      <div class="opus-kicker font-mono">
+        OP. {opusStr} · {prelude.intervalLatin} · {prelude.intervalRatio}
+      </div>
+      <h1 class="article-title">{post.data.title}</h1>
+      {post.data.description && <p class="article-subtitle">{post.data.description}</p>}
+
+      <div class="meta-bar font-mono">
+        <div class="meta-left">
+          <time datetime={post.data.pubDate.toISOString()}>{dateStr}</time>
+          {updatedStr && (
+            <span class="updated-badge" title="最后修订日期">修订于 {updatedStr}</span>
+          )}
+          <span>{stats.wordsLabel}</span>
+          <span>约 {stats.minutes} 分钟</span>
+          {post.data.tags.map((tag) => (
+            <a href={`/tags/${encodeURIComponent(tag)}`} class="meta-tag">#{tag}</a>
+          ))}
+        </div>
+
+        {SITE_CONFIG.features.readingControls && (
+          <div class="meta-controls font-sans">
+            <button type="button" id="toggle-focus-btn" class="ctrl-btn">专注</button>
+            <button type="button" id="copy-link-btn" class="ctrl-btn">复制链接</button>
+            <span class="ctrl-sep">|</span>
+            <button type="button" id="font-dec-btn" class="ctrl-btn font-mono" aria-label="缩小字号">A-</button>
+            <button type="button" id="font-inc-btn" class="ctrl-btn font-mono" aria-label="放大字号">A+</button>
+          </div>
+        )}
+      </div>
+    </header>
+
+    <ExtensionSlot name="before-article" />
+
+    <div class:list={['prose', { 'drop-cap': SITE_CONFIG.features.dropCap }]}>
+      <Content />
+    </div>
+
+    {showMotif && <CodaMotif seedKey={seedKey} family={post.data.motif?.coda} />}
+
+    <ExtensionSlot name="after-article" />
+
+    <footer class="article-footer font-mono">
+      <div class="footer-row">
+        <a href="#article-top" class="dal-segno">DAL SEGNO · 返回顶部 ↑</a>
+        <a href="/" class="all-posts-link">全部文章 ↗</a>
+      </div>
+
+      {(prevPost || nextPost) && (
+        <nav class="adjacent-nav font-sans" aria-label="相邻文章">
+          {prevPost ? (
+            <a href={`/posts/${prevPost.id}`} class="adj-card">
+              <span class="adj-label font-mono">← PREV</span>
+              <span class="adj-title">{prevPost.data.title}</span>
+            </a>
+          ) : <div />}
+          {nextPost ? (
+            <a href={`/posts/${nextPost.id}`} class="adj-card adj-right">
+              <span class="adj-label font-mono">NEXT →</span>
+              <span class="adj-title">{nextPost.data.title}</span>
+            </a>
+          ) : <div />}
+        </nav>
+      )}
+    </footer>
+  </article>
+
+  <!-- Minimalist Floating TOC & Back-to-Top Capsule (fades in after scrolling past header) -->
+  <div class="floating-dock font-sans" id="floating-dock" aria-hidden="true">
+    {tocItems.length > 1 && (
+      <div class="floating-toc-panel" id="floating-toc-panel" hidden>
+        <div class="ftoc-head font-mono">
+          <span>SECTIONS</span>
+          <button type="button" id="close-ftoc-btn" aria-label="关闭目录">×</button>
+        </div>
+        <ol class="ftoc-list">
+          {tocItems.map((h) => {
+            const isH2 = h.depth === 2;
+            const marker = isH2 ? (ROMAN[h2Counter++] ?? `${h2Counter}.`) : '·';
+            return (
+              <li class:list={[{ 'sub-item': !isH2 }]}>
+                <a href={`#${h.slug}`} data-ftoc-link={h.slug}>
+                  <span class="ftoc-num font-mono">{marker}</span>
+                  <span class="ftoc-txt">{h.text.replace(/^[一二三四五六七八九十]+、/, '')}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    )}
+
+    <div class="dock-pill font-mono">
+      {tocItems.length > 1 && (
+        <>
+          <button type="button" id="toggle-ftoc-btn" class="dock-btn" aria-expanded="false">
+            <span class="dock-dot" aria-hidden="true"></span>
+            <span id="dock-current-label">目录</span>
+          </button>
+          <span class="dock-sep"></span>
+        </>
+      )}
+      <button type="button" id="scroll-top-btn" class="dock-btn" aria-label="返回顶部" title="返回顶部">
+        ↑
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let scale = 1.0;
+    const applyScale = () => {
+      document.body.style.setProperty('--reading-scale', scale.toFixed(2));
+    };
+
+    document.getElementById('font-dec-btn')?.addEventListener('click', () => {
+      scale = Math.max(0.86, scale - 0.07);
+      applyScale();
+    });
+
+    document.getElementById('font-inc-btn')?.addEventListener('click', () => {
+      scale = Math.min(1.24, scale + 0.07);
+      applyScale();
+    });
+
+    const focusBtn = document.getElementById('toggle-focus-btn');
+    focusBtn?.addEventListener('click', () => {
+      const active = document.body.classList.toggle('focus-mode');
+      focusBtn.textContent = active ? '退出专注' : '专注';
+    });
+
+    const copyBtn = document.getElementById('copy-link-btn');
+    copyBtn?.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(window.location.href);
+      if (copyBtn) {
+        copyBtn.textContent = '已复制 ✓';
+        setTimeout(() => (copyBtn.textContent = '复制链接'), 1500);
+      }
+    });
+
+    // Floating Dock + ScrollSpy
+    const dock = document.getElementById('floating-dock');
+    const panel = document.getElementById('floating-toc-panel');
+    const toggleTocBtn = document.getElementById('toggle-ftoc-btn');
+    const closeTocBtn = document.getElementById('close-ftoc-btn');
+    const topBtn = document.getElementById('scroll-top-btn');
+    const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-ftoc-link]'));
+
+    function setPanelOpen(open: boolean) {
+      if (!panel || !toggleTocBtn) return;
+      panel.hidden = !open;
+      toggleTocBtn.setAttribute('aria-expanded', String(open));
+    }
+
+    toggleTocBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setPanelOpen(Boolean(panel?.hidden));
+    });
+
+    closeTocBtn?.addEventListener('click', () => setPanelOpen(false));
+
+    tocLinks.forEach((link) => {
+      link.addEventListener('click', () => setPanelOpen(false));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (panel && !panel.hidden && !dock?.contains(e.target as Node)) {
+        setPanelOpen(false);
+      }
+    });
+
+    topBtn?.addEventListener('click', () => {
+      setPanelOpen(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    const headingEls = tocLinks
+      .map((a) => document.getElementById(a.dataset.ftocLink || ''))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    function onScrollUpdate() {
+      const visible = window.scrollY > 300;
+      dock?.classList.toggle('visible', visible);
+      dock?.setAttribute('aria-hidden', String(!visible));
+      if (!visible && panel && !panel.hidden) {
+        setPanelOpen(false);
+      }
+
+      if (headingEls.length > 0) {
+        let activeSlug = headingEls[0]!.id;
+        for (const h of headingEls) {
+          if (h.getBoundingClientRect().top <= 135) {
+            activeSlug = h.id;
+          } else {
+            break;
+          }
+        }
+        tocLinks.forEach((a) => {
+          a.classList.toggle('active', a.dataset.ftocLink === activeSlug);
+        });
+      }
+    }
+
+    window.addEventListener('scroll', onScrollUpdate, { passive: true });
+    onScrollUpdate();
+  </script>
+</BaseLayout>
+
+<style>
+  .article-header {
+    margin-bottom: 2.1rem;
+  }
+  .opus-kicker {
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    margin-bottom: 0.55rem;
+  }
+  .article-title {
+    margin: 0 0 0.75rem;
+    font-size: 1.9rem;
+    line-height: 1.35;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .article-subtitle {
+    margin: 0 0 1.25rem;
+    font-size: 0.94rem;
+    color: var(--fg-muted);
+    line-height: 1.68;
+  }
+  .meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.7rem 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.73rem;
+    color: var(--fg-faint);
+  }
+  .meta-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+  }
+  .updated-badge {
+    color: var(--fg-muted);
+    padding: 0.06rem 0.42rem;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+  .meta-tag {
+    color: var(--fg-muted);
+    transition: color 0.15s ease;
+  }
+  .meta-tag:hover {
+    color: var(--accent);
+  }
+  .meta-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .ctrl-btn {
+    border: none;
+    background: transparent;
+    color: var(--fg-faint);
+    font-size: 0.73rem;
+    padding: 0.15rem 0.3rem;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+  .ctrl-btn:hover {
+    color: var(--fg);
+    background: var(--bg-subtle);
+  }
+  .ctrl-sep {
+    color: var(--border-strong);
+  }
+  .article-footer {
+    margin-top: 2.2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.72rem;
+    color: var(--fg-faint);
+  }
+  .footer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.6rem;
+  }
+  .dal-segno:hover,
+  .all-posts-link:hover {
+    color: var(--fg);
+  }
+  .adjacent-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .adj-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    transition: border-color 0.15s ease;
+  }
+  .adj-card:hover {
+    border-color: var(--accent);
+  }
+  .adj-right {
+    text-align: right;
+  }
+  .adj-label {
+    font-size: 0.66rem;
+    color: var(--fg-faint);
+    letter-spacing: 0.08em;
+  }
+  .adj-title {
+    font-size: 0.86rem;
+    color: var(--fg);
+    font-weight: 500;
+  }
+
+  /* Floating TOC & Back-to-Top Capsule */
+  .floating-dock {
+    position: fixed;
+    right: 1.6rem;
+    bottom: 1.6rem;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.55rem;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .floating-dock.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .dock-pill {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    padding: 0.2rem 0.35rem;
+  }
+  .dock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: none;
+    background: transparent;
+    color: var(--fg-muted);
+    font-size: 0.73rem;
+    padding: 0.28rem 0.6rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+  .dock-btn:hover {
+    color: var(--fg);
+    background: var(--bg-subtle);
+  }
+  .dock-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .dock-sep {
+    width: 1px;
+    height: 12px;
+    background: var(--border-strong);
+  }
+  .floating-toc-panel {
+    width: min(280px, 84vw);
+    max-height: 56vh;
+    overflow-y: auto;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+  }
+  .ftoc-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    color: var(--fg-faint);
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.45rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .ftoc-head button {
+    border: none;
+    background: transparent;
+    color: var(--fg-muted);
+    font-size: 0.95rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.2rem;
+  }
+  .ftoc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+  }
+  .ftoc-list li.sub-item {
+    padding-left: 0.95rem;
+  }
+  .ftoc-list a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    font-size: 0.8rem;
+    color: var(--fg-muted);
+    padding: 0.2rem 0.3rem;
+    border-radius: 4px;
+    transition: color 0.14s ease, background-color 0.14s ease;
+  }
+  .ftoc-list a:hover {
+    color: var(--fg);
+    background: var(--bg-subtle);
+  }
+  .ftoc-list a.active {
+    color: var(--fg);
+    background: var(--accent-soft);
+    font-weight: 500;
+  }
+  .ftoc-num {
+    font-style: italic;
+    font-size: 0.72rem;
+    color: var(--accent);
+    min-width: 1.05rem;
+  }
+  .ftoc-txt {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    .article-title {
+      font-size: 1.52rem;
+    }
+    .adjacent-nav {
+      grid-template-columns: 1fr;
+    }
+    .floating-dock {
+      right: 1rem;
+      bottom: 1.1rem;
+    }
+  }
+</style>

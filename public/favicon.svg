@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="hygge">
+  <rect width="64" height="64" rx="14" fill="#faf8f4" stroke="#e3dfd6" stroke-width="2" />
+  <text
+    x="15"
+    y="46"
+    font-family="Charter, Georgia, 'Times New Roman', serif"
+    font-style="italic"
+    font-weight="700"
+    font-size="40"
+    fill="#1d1e20"
+  >h</text>
+  <path
+    d="M45.5 15.5 L41.5 26.5"
+    stroke="#c4452d"
+    stroke-width="3.6"
+    stroke-linecap="round"
+  />
+  <circle cx="48" cy="44" r="2.8" fill="#c4452d" />
+</svg>

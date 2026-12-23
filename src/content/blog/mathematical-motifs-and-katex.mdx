@@ -1,0 +1,86 @@
+---
+title: "确定性数学曲线、KaTeX 公式与 MDX 组件排印示例"
+description: "演示 Park-Miller PRNG 确定性几何生成原理、本地化 KaTeX 数学公式排印、Shiki 双主题代码高亮、图片点击放大灯箱与 MDX 交互组件扩展。"
+pubDate: 2026-12-22T18:30:00+08:00
+updatedDate: 2026-12-23T09:30:00+08:00
+tags: ["数学美学", "排版示例"]
+opus: 1
+motif:
+  prelude: "wave-packet"
+  coda: "fermat-spiral"
+---
+
+import Callout from '../../components/mdx/Callout.astro';
+
+本文采用 `.mdx` 格式编写，用于完整展示本模版对 **LaTeX / KaTeX 数学公式**、**语法高亮代码块**、**点击放大图片灯箱** 以及 **MDX 自定义组件群岛** 的原生支持。
+
+<Callout type="tip" title="MDX 可扩展组件群岛">
+  平时写普通文章只需使用标准 <code>.md</code> 文件；当某篇文章需要嵌入提示框、交互式图表、Canvas 动画或 React/Vue/Svelte 组件时，只需将后缀改为 <code>.mdx</code> 即可按需引入，其余页面依然保持 0 KB 框架开销。
+</Callout>
+
+## 一、确定性伪随机数发生器（Park-Miller PRNG）
+
+为了让同一篇文章在任何电脑、任何时间编译都生成完全一致的几何题头，同时保证不同文章之间拥有显著的形态差异，模版在 `src/lib/motifs/prng.ts` 中实现了经典的 **31-bit Park-Miller Lehmer PRNG**（MINSTD）：
+
+$$
+X_{n+1} = (a \cdot X_n) \bmod m, \quad a = 16807, \; m = 2^{31} - 1 = 2147483647
+$$
+
+文章的标识符（Slug）首先经由 FNV-1a 哈希映射至区间 $[1, m - 1]$ 内的初始种子 $X_0$，预热 5 轮后驱动后续曲线的频率、相位差、包络衰减系数与古典音程比（如纯五度 $\text{QUINTA } 3:2$、大三度 $\text{TERTIA MAJ. } 5:4$）。
+
+## 二、典型篇头与篇尾数学函数族
+
+模版内置了 **8 组篇头函数族（Preludes）** 与 **7 组篇尾几何印章（Codas）**。例如本文顶部采用的 **高斯包络波包（Gaussian Wave Packet）**：
+
+$$
+\psi(x) = e^{-\alpha x^2} \Big[ \cos(k_1 x + \varphi) + \beta \cos(k_2 x) \Big]
+$$
+
+又如首页顶部的 **切比雪夫多项式扇（Chebyshev Fan）**，由一族正交切比雪夫多项式 $T_n(\cos\theta) = \cos(n\theta)$ 与正弦平方纺锤包络耦合而成：
+
+$$
+y_n(u) = \sin^2(\pi u) \cdot \cos\!\big(2n\pi u + \delta_n\big), \quad n \in \{2, 3, \dots, 7\}
+$$
+
+而本文末尾的尾饰则采用了遵循黄金角 $\varphi_g = \pi(3 - \sqrt{5}) \approx 137.508^\circ$ 排布的 **费马叶序涡旋（Fermat Phyllotaxis Spiral）**：
+
+$$
+r_k = c\sqrt{k}, \quad \theta_k = k \cdot 137.50776^\circ
+$$
+
+## 三、图片点击放大灯箱（Lightbox）演示
+
+点击下方矢量示意图，即可体验内置的零依赖全屏图片放大灯箱（点击任意处或按 `ESC` 键关闭）：
+
+![确定性谐波包络示意图](/images/posts/harmonic-specimen.svg)
+
+## 四、代码高亮与插件化扩展示例
+
+想要向模版注册一组全新的数学曲线，只需在 `src/lib/motifs/preludes.ts` 中调用一次 `registerPrelude`（将鼠标悬停在代码块右上角可体验一键复制）：
+
+```typescript
+import { registerPrelude, pointsToPath } from './preludes';
+
+registerPrelude({
+  code: 'P-09',
+  id: 'damped-pendulum',
+  nameEn: 'DAMPED HARMONIC',
+  nameZh: '阻尼谐振波',
+  formula: 'y(u) = e^{-γu} sin(ωu + φ)',
+  generate(rng, { x0, x1, cy, amp }) {
+    const omega = rng.range(18, 28);
+    const gamma = rng.range(1.8, 3.0);
+    const pts: Array<[number, number]> = [];
+    for (let i = 0; i <= 240; i++) {
+      const u = i / 240;
+      const x = x0 + u * (x1 - x0);
+      const y = cy - amp * Math.exp(-gamma * u) * Math.sin(omega * u);
+      pts.push([x, y]);
+    }
+    return {
+      curves: [{ d: pointsToPath(pts), tier: 'primary', strokeWidth: 1.15 }],
+      nodes: [{ cx: (x0 + x1) / 2, cy, r: 2.3, accent: true }],
+    };
+  },
+});
+```

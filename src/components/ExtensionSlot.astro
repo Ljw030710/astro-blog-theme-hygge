@@ -1,0 +1,16 @@
+---
+/**
+ * Pluggable Extension Slot System
+ * Drop future widgets (reading assistants, status cards, analytics, badges)
+ * into named slots without touching core page layouts.
+ */
+interface Props {
+  name: 'before-article' | 'after-article' | 'sidebar-bottom';
+}
+
+const { name } = Astro.props;
+---
+
+<div class="extension-slot" data-extension-slot={name}>
+  <slot />
+</div>

@@ -1,0 +1,46 @@
+{
+  "name": "astro-blog-theme-hygge",
+  "type": "module",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": "hygge (https://github.com/Ljw030710)",
+  "homepage": "https://ljw030710.github.io/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ljw030710/astro-blog-theme-hygge.git"
+  },
+  "description": "Minimalist Astro 5 personal blog theme & static blog template — KaTeX math, MDX, search, dark mode & generative SVG mathematical art. 极简高颜值个人博客模板 / Astro 静态博客主题（宣纸·墨石双主题 / 零基础 5 分钟建站）",
+  "keywords": [
+    "blog",
+    "personal-blog",
+    "blog-theme",
+    "blog-template",
+    "astro",
+    "astro-theme",
+    "astro-blog",
+    "static-site",
+    "github-pages",
+    "minimalist",
+    "dark-mode",
+    "katex",
+    "mdx",
+    "markdown-blog",
+    "generative-svg"
+  ],
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "new": "node scripts/new-post.mjs",
+    "deploy": "astro build && node scripts/deploy.mjs"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^4.2.0",
+    "@astrojs/rss": "^4.0.11",
+    "@astrojs/sitemap": "^3.3.0",
+    "astro": "^5.5.0",
+    "katex": "^0.16.21",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0"
+  }
+}
