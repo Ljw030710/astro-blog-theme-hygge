@@ -1,10 +1,9 @@
 ---
-import { getCollection } from 'astro:content';
+import { getReadablePosts } from '../lib/posts';
+import { sitePath } from '../lib/paths';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-);
+const posts = await getReadablePosts();
 
 const byYear = new Map<number, typeof posts>();
 for (const p of posts) {
@@ -31,7 +30,7 @@ const fmtShort = (d: Date) =>
 
     <div class="tags-cloud font-mono">
       {[...tagCounts.entries()].map(([tag, count]) => (
-        <a href={`/tags/${encodeURIComponent(tag)}`} class="tag-pill">
+        <a href={sitePath(`/tags/${encodeURIComponent(tag)}`)} class="tag-pill">
           #{tag} <span>({count})</span>
         </a>
       ))}
@@ -45,7 +44,9 @@ const fmtShort = (d: Date) =>
         {items.map((post) => (
           <li>
             <span class="archive-date font-mono">{fmtShort(post.data.pubDate)}</span>
-            <a href={`/posts/${post.id}`} class="archive-title">{post.data.title}</a>
+            <a href={sitePath(`/posts/${post.id}/`)} class="archive-title">
+              {post.data.draft && <span class="draft-badge">草稿</span>}{post.data.title}
+            </a>
           </li>
         ))}
       </ul>

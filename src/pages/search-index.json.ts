@@ -1,21 +1,27 @@
 import type { APIRoute } from 'astro';
-import { getCollection } from 'astro:content';
+import { render } from 'astro:content';
+import { SITE_CONFIG } from '../config/site.config';
+import { sitePath } from '../lib/paths';
+import { getPublishedPosts } from '../lib/posts';
+import { formatSlashDate } from '../lib/readingStats';
+import type { SearchEntry } from '../lib/searchText';
 
 export const GET: APIRoute = async () => {
-  const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
-    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-  );
-
-  const index = posts.map((p) => ({
-    title: p.data.title,
-    description: p.data.description ?? '',
-    tags: p.data.tags,
-    date: p.data.pubDate.toISOString().slice(0, 10),
-    url: `/posts/${p.id}`,
-    excerpt: (p.body ?? '').replace(/[#*`>\[\]()!_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180),
-  }));
-
-  return new Response(JSON.stringify(index), {
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-  });
+  if (!SITE_CONFIG.features.search) return Response.json([]);
+  const posts = await getPublishedPosts();
+  const index: SearchEntry[] = [];
+  for (const post of posts) {
+    const { remarkPluginFrontmatter } = await render(post);
+    // Older .astro caches may contain Markdown compiled before the plugin was enabled.
+    const body = remarkPluginFrontmatter.hyggeSearchText ?? post.body ?? '';
+    index.push({
+      title: post.data.title,
+      description: post.data.description ?? '',
+      tags: post.data.tags,
+      date: formatSlashDate(post.data.pubDate).replaceAll('/', '-'),
+      url: sitePath(`/posts/${post.id}/`),
+      body,
+    });
+  }
+  return Response.json(index);
 };

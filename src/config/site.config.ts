@@ -23,11 +23,10 @@ export const SITE_CONFIG = {
   description: 'Notes, essays, and quiet explorations.',
   author: 'Your Name',
 
-  // 2. 线上域名与仓库地址（用于 RSS、Sitemap、Canonical 与一键部署）
+  // 2. 线上域名与个人主页（用于 RSS、Sitemap、Canonical 和分享图）
   siteUrl: 'https://your-username.github.io',
+  base: '/', // 如果部署在 https://用户名.github.io/blog/，改成 '/blog'
   githubUrl: 'https://github.com/your-username',
-  deployRepo: 'git@github.com:your-username/your-username.github.io.git',
-  deployBranch: 'main',
 
   // 3. 默认主题：'paper'（宣纸书卷 · 浅色）或 'obsidian'（墨石暗夜 · 深色）
   defaultTheme: 'paper' as ThemePreset['id'],

@@ -15,7 +15,7 @@ import Callout from '../../components/mdx/Callout.astro';
 本文采用 `.mdx` 格式编写，用于完整展示本模版对 **LaTeX / KaTeX 数学公式**、**语法高亮代码块**、**点击放大图片灯箱** 以及 **MDX 自定义组件群岛** 的原生支持。
 
 <Callout type="tip" title="MDX 可扩展组件群岛">
-  平时写普通文章只需使用标准 <code>.md</code> 文件；当某篇文章需要嵌入提示框、交互式图表、Canvas 动画或 React/Vue/Svelte 组件时，只需将后缀改为 <code>.mdx</code> 即可按需引入，其余页面依然保持 0 KB 框架开销。
+  普通文章用 <code>.md</code> 即可。这里使用 <code>.mdx</code> 引入了一个 Astro 提示框。要使用 React、Vue 或 Svelte，请先安装并配置对应的 Astro 集成，再按需引入组件。
 </Callout>
 
 ## 一、确定性伪随机数发生器（Park-Miller PRNG）
@@ -26,7 +26,7 @@ $$
 X_{n+1} = (a \cdot X_n) \bmod m, \quad a = 16807, \; m = 2^{31} - 1 = 2147483647
 $$
 
-文章的标识符（Slug）首先经由 FNV-1a 哈希映射至区间 $[1, m - 1]$ 内的初始种子 $X_0$，预热 5 轮后驱动后续曲线的频率、相位差、包络衰减系数与古典音程比（如纯五度 $\text{QUINTA } 3:2$、大三度 $\text{TERTIA MAJ. } 5:4$）。
+配置的 `motif.seed`（未设置时使用文章 ID）首先经由 FNV-1a 哈希映射至区间 $[1, m - 1]$ 内的初始种子 $X_0$，预热 5 轮后驱动后续曲线的频率、相位差、包络衰减系数与古典音程比（如纯五度 $\text{QUINTA } 3:2$、大三度 $\text{TERTIA MAJ. } 5:4$）。
 
 ## 二、典型篇头与篇尾数学函数族
 
@@ -59,8 +59,7 @@ $$
 想要向模版注册一组全新的数学曲线，只需在 `src/lib/motifs/preludes.ts` 中调用一次 `registerPrelude`（将鼠标悬停在代码块右上角可体验一键复制）：
 
 ```typescript
-import { registerPrelude, pointsToPath } from './preludes';
-
+// 在 preludes.ts 中追加，文件顶部已从 ./prng 导入 pointsToPath。
 registerPrelude({
   code: 'P-09',
   id: 'damped-pendulum',

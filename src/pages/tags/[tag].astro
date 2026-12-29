@@ -1,17 +1,16 @@
 ---
-import { getCollection } from 'astro:content';
+import { getReadablePosts } from '../../lib/posts';
+import { sitePath } from '../../lib/paths';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('blog', ({ data }) => !data.draft);
+  const posts = await getReadablePosts();
   const tags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
   return tags.map((tag) => ({
     params: { tag },
     props: {
       tag,
-      posts: posts
-        .filter((p) => p.data.tags.includes(tag))
-        .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()),
+      posts: posts.filter((p) => p.data.tags.includes(tag)),
     },
   }));
 }
@@ -25,14 +24,16 @@ const fmtDate = (d: Date) =>
   <header class="tag-head">
     <div class="kicker font-mono">TOPIC FILTER</div>
     <h1>#{tag}</h1>
-    <p class="sub">该标签下共有 {posts.length} 篇文章 · <a href="/archives">返回全部归档</a></p>
+    <p class="sub">该标签下共有 {posts.length} 篇文章 · <a href={sitePath('/archives')}>返回全部归档</a></p>
   </header>
 
   <ul class="tag-post-list">
     {posts.map((p) => (
       <li>
         <span class="font-mono date">{fmtDate(p.data.pubDate)}</span>
-        <a href={`/posts/${p.id}`} class="title">{p.data.title}</a>
+        <a href={sitePath(`/posts/${p.id}/`)} class="title">
+          {p.data.draft && <span class="draft-badge">草稿</span>}{p.data.title}
+        </a>
       </li>
     ))}
   </ul>

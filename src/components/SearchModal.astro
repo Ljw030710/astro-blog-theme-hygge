@@ -1,107 +1,139 @@
 ---
+import { sitePath } from '../lib/paths';
 ---
 
-<dialog id="search-dialog" class="search-dialog font-sans" aria-label="全文检索">
+<dialog id="search-dialog" class="search-dialog font-sans" aria-label="全文检索" data-index={sitePath('/search-index.json')}>
   <div class="search-box">
     <div class="search-input-row">
-      <span class="search-icon font-mono">⌕</span>
+      <span class="search-icon" aria-hidden="true">⌕</span>
       <input
         type="search"
         id="search-input"
-        placeholder="搜索文章标题、正文关键词或标签..."
+        aria-label="搜索文章标题、正文或标签"
+        placeholder="搜索文章标题、正文或标签…"
         autocomplete="off"
       />
-      <button type="button" id="close-search-btn" class="esc-btn font-mono">ESC</button>
+      <button type="button" id="close-search-btn" class="esc-btn font-mono" aria-label="关闭搜索">ESC</button>
     </div>
     <div id="search-results" class="search-results"></div>
+    <div id="search-status" role="status" class="empty-hint" hidden></div>
+    <button type="button" id="retry-search" hidden>重新加载</button>
   </div>
 </dialog>
 
+<template id="search-result">
+  <a class="result-item">
+    <div class="result-top">
+      <span class="result-title"></span>
+      <span class="result-date font-mono"></span>
+    </div>
+    <div class="result-desc"></div>
+    <div class="result-tags font-mono"></div>
+  </a>
+</template>
+
 <script>
-  interface SearchEntry {
-    title: string;
-    description: string;
-    tags: string[];
-    date: string;
-    url: string;
-    excerpt: string;
-  }
+  import type { SearchEntry } from '../lib/searchText';
 
-  let cache: SearchEntry[] | null = null;
-  const dialog = document.getElementById('search-dialog') as HTMLDialogElement | null;
-  const input = document.getElementById('search-input') as HTMLInputElement | null;
-  const resultsEl = document.getElementById('search-results');
-  const openBtn = document.getElementById('open-search-btn');
-  const closeBtn = document.getElementById('close-search-btn');
+  const dialog = document.querySelector<HTMLDialogElement>('#search-dialog');
+  const openBtn = document.querySelector('#open-search-btn');
+  if (dialog && openBtn) {
+    const input = dialog.querySelector<HTMLInputElement>('#search-input')!;
+    const results = dialog.querySelector<HTMLElement>('#search-results')!;
+    const status = dialog.querySelector<HTMLElement>('#search-status')!;
+    const retry = dialog.querySelector<HTMLButtonElement>('#retry-search')!;
+    const template = document.querySelector<HTMLTemplateElement>('#search-result')!;
+    const indexUrl = dialog.dataset.index!;
+    let entries: SearchEntry[] | undefined;
+    let loading = false;
 
-  async function ensureIndex(): Promise<SearchEntry[]> {
-    if (cache) return cache;
-    const res = await fetch('/search-index.json');
-    cache = await res.json();
-    return cache ?? [];
-  }
-
-  function renderResults(items: SearchEntry[], q: string) {
-    if (!resultsEl) return;
-    if (items.length === 0) {
-      resultsEl.innerHTML = `<div class="empty-hint">未找到与 “${q}” 匹配的文章</div>`;
-      return;
+    function showStatus(message: string) {
+      status.textContent = message;
+      status.hidden = !message;
     }
-    resultsEl.innerHTML = items
-      .map(
-        (it) => `
-        <a href="${it.url}" class="result-item">
-          <div class="result-top">
-            <span class="result-title">${it.title}</span>
-            <span class="result-date">${it.date}</span>
-          </div>
-          <div class="result-desc">${it.description || it.excerpt}</div>
-          <div class="result-tags">${it.tags.map((t) => `#${t}`).join(' · ')}</div>
-        </a>
-      `
-      )
-      .join('');
-  }
 
-  async function openSearch() {
-    if (!dialog || !input) return;
-    dialog.showModal();
-    input.focus();
-    const all = await ensureIndex();
-    renderResults(all, '');
-  }
+    function renderResults() {
+      if (!entries) return;
+      const query = input.value.trim().replace(/\s+/g, ' ');
+      const q = query.toLowerCase();
+      const matches = document.createDocumentFragment();
+      for (const entry of entries) {
+        const { title, description, tags, body } = entry;
+        const at = q ? body.toLowerCase().indexOf(q) : -1;
+        if (q && at < 0 && ![title, description, ...tags].some(s => s.toLowerCase().includes(q))) continue;
 
-  openBtn?.addEventListener('click', openSearch);
-  closeBtn?.addEventListener('click', () => dialog?.close());
-  dialog?.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
-  });
-
-  window.addEventListener('keydown', (e) => {
-    if ((e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) && !dialog?.open) {
-      const tag = (document.activeElement as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      e.preventDefault();
-      openSearch();
+        const item = template.content.firstElementChild!.cloneNode(true) as HTMLAnchorElement;
+        item.href = entry.url;
+        item.querySelector('.result-title')!.textContent = title;
+        item.querySelector('.result-date')!.textContent = entry.date;
+        item.querySelector('.result-tags')!.textContent = tags.map(t => `#${t}`).join(' · ');
+        const snippet = item.querySelector('.result-desc')!;
+        if (at < 0) {
+          snippet.textContent = description || body.slice(0, 120);
+        } else {
+          const start = Math.max(0, at - 24);
+          const end = at + q.length;
+          const mark = document.createElement('mark');
+          mark.textContent = body.slice(at, end);
+          snippet.append(start ? '…' : '', body.slice(start, at), mark,
+            body.slice(end, end + 72), end + 72 < body.length ? '…' : '');
+        }
+        matches.append(item);
+      }
+      results.replaceChildren(matches);
+      results.scrollTop = 0;
+      showStatus(results.childElementCount ? '' : (q ? `未找到与“${query}”匹配的文章` : '暂无已发布的文章'));
     }
-  });
 
-  input?.addEventListener('input', async () => {
-    const q = input.value.trim().toLowerCase();
-    const all = await ensureIndex();
-    if (!q) {
-      renderResults(all, '');
-      return;
+    async function loadIndex() {
+      if (entries) return renderResults();
+      if (loading) return;
+      loading = true;
+      retry.hidden = true;
+      showStatus('正在加载文章…');
+      try {
+        const res = await fetch(indexUrl);
+        if (!res.ok) throw new Error(res.statusText);
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error('无效的搜索索引');
+        entries = data;
+        renderResults();
+      } catch {
+        entries = undefined;
+        showStatus('暂时无法加载搜索索引，请稍后重试。');
+        retry.hidden = false;
+      } finally {
+        loading = false;
+      }
     }
-    const filtered = all.filter(
-      (it) =>
-        it.title.toLowerCase().includes(q) ||
-        it.description.toLowerCase().includes(q) ||
-        it.excerpt.toLowerCase().includes(q) ||
-        it.tags.some((t) => t.toLowerCase().includes(q))
-    );
-    renderResults(filtered, input.value.trim());
-  });
+
+    const openSearch = () => {
+      dialog.showModal();
+      input.focus();
+      input.select();
+      loadIndex();
+    };
+
+    openBtn.addEventListener('click', openSearch);
+    retry.addEventListener('click', () => {
+      input.focus();
+      loadIndex();
+    });
+    input.addEventListener('input', renderResults);
+    dialog.querySelector('#close-search-btn')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    window.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return;
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && (active.isContentEditable || active.matches('input, textarea, select'))) return;
+      if (event.key === '/' || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k')) {
+        event.preventDefault();
+        openSearch();
+      }
+    });
+  }
 </script>
 
 <style>
@@ -136,11 +168,12 @@
   }
   #search-input {
     flex: 1;
+    min-width: 0;
     border: none;
     outline: none;
     background: transparent;
     color: var(--fg);
-    font-size: 0.92rem;
+    font-size: 1rem;
   }
   .esc-btn {
     border: 1px solid var(--border-strong);
@@ -155,6 +188,7 @@
     padding: 0.5rem;
     overflow-y: auto;
     max-height: 58vh;
+    overflow-wrap: anywhere;
   }
   .search-results :global(.result-item) {
     display: block;
@@ -162,7 +196,8 @@
     border-radius: 6px;
     transition: background-color 0.14s ease;
   }
-  .search-results :global(.result-item:hover) {
+  .search-results :global(.result-item:hover),
+  .search-results :global(.result-item:focus-visible) {
     background: var(--bg-subtle);
   }
   .search-results :global(.result-top) {
@@ -186,10 +221,10 @@
     font-size: 0.79rem;
     color: var(--fg-muted);
     margin-top: 0.22rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  }
+  .search-results :global(mark) {
+    color: var(--fg);
+    background: var(--selection);
   }
   .search-results :global(.result-tags) {
     font-family: monospace;
@@ -197,10 +232,21 @@
     color: var(--accent);
     margin-top: 0.28rem;
   }
-  .search-results :global(.empty-hint) {
+  .empty-hint {
     padding: 1.5rem;
     text-align: center;
     font-size: 0.85rem;
-    color: var(--fg-faint);
+    overflow-wrap: anywhere;
+    color: var(--fg-muted);
+  }
+  #retry-search {
+    align-self: center;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    padding: 0.45rem 0.95rem;
+    margin-bottom: 1rem;
+    cursor: pointer;
   }
 </style>

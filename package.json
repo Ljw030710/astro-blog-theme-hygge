@@ -9,7 +9,7 @@
     "type": "git",
     "url": "https://github.com/Ljw030710/astro-blog-theme-hygge.git"
   },
-  "description": "Minimalist Astro 5 personal blog theme & static blog template — KaTeX math, MDX, search, dark mode & generative SVG mathematical art. 极简高颜值个人博客模板 / Astro 静态博客主题（宣纸·墨石双主题 / 零基础 5 分钟建站）",
+  "description": "Minimalist Astro 5 personal blog theme & static blog template — KaTeX math, MDX, search, dark mode & generative SVG mathematical art. 极简个人博客模板，支持宣纸与墨石双主题、全文检索和可配置的数学插画。",
   "keywords": [
     "blog",
     "personal-blog",
@@ -32,12 +32,15 @@
     "build": "astro build",
     "preview": "astro preview",
     "new": "node scripts/new-post.mjs",
-    "deploy": "astro build && node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs --check && astro build && node scripts/deploy.mjs",
+    "test": "node --test scripts/test-deploy.mjs scripts/test-site.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^4.2.0",
     "@astrojs/rss": "^4.0.11",
     "@astrojs/sitemap": "^3.3.0",
+    "@expo-google-fonts/zcool-xiaowei": "0.4.1",
+    "@napi-rs/canvas": "^0.1.80",
     "astro": "^5.5.0",
     "katex": "^0.16.21",
     "rehype-katex": "^7.0.1",

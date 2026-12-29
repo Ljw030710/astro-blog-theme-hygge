@@ -22,7 +22,7 @@ if (fs.existsSync(target)) {
 }
 
 const template = `---
-title: "${rawTitle}"
+title: ${JSON.stringify(rawTitle)}
 description: ""
 pubDate: ${now}
 # updatedDate: ${now}

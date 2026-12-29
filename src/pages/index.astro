@@ -1,14 +1,13 @@
 ---
-import { getCollection } from 'astro:content';
+import { getReadablePosts, postSeed, showPostMotif } from '../lib/posts';
+import { sitePath } from '../lib/paths';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PreludeMotif from '../components/PreludeMotif.astro';
 import { SITE_CONFIG } from '../config/site.config';
 import { generatePrelude } from '../lib/motifs';
 import { getReadingStats, formatSlashDate } from '../lib/readingStats';
 
-const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-);
+const posts = await getReadablePosts();
 
 const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
 ---
@@ -19,15 +18,15 @@ const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
     <h1 class="hero-title">{SITE_CONFIG.title}</h1>
     {SITE_CONFIG.description && <p class="hero-sub">{SITE_CONFIG.description}</p>}
 
-    <div class="hero-prelude">
+    {SITE_CONFIG.features.motifs && <div class="hero-prelude">
       <PreludeMotif seedKey="iolzyy-index-overture" family="chebyshev-fan" compact />
-    </div>
+    </div>}
 
     {allTags.length > 0 && (
       <div class="tag-strip font-mono" aria-label="文章标签筛选">
         <span class="tag-strip-label">TAGS:</span>
         {allTags.map((tag) => (
-          <a href={`/tags/${encodeURIComponent(tag)}`} class="tag-chip">#{tag}</a>
+          <a href={sitePath(`/tags/${encodeURIComponent(tag)}`)} class="tag-chip">#{tag}</a>
         ))}
       </div>
     )}
@@ -35,16 +34,18 @@ const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
 
   <section class="post-feed" aria-label="最新文章">
     {posts.map((post, index) => {
-      const seedKey = post.data.motif?.seed || post.id;
-      const motif = generatePrelude(seedKey, post.data.motif?.prelude);
+      const motif = showPostMotif(post) ? generatePrelude(postSeed(post), post.data.motif?.prelude) : null;
       const opusNum = String(post.data.opus ?? posts.length - index).padStart(2, '0');
       const stats = getReadingStats(post.body);
       return (
         <article class="post-card">
-          <a href={`/posts/${post.id}`} class="card-link">
+          <a href={sitePath(`/posts/${post.id}/`)} class="card-link">
             <div class="card-meta-top font-mono">
-              <span class="opus-tag">OP. {opusNum} · {motif.intervalLatin} · {motif.intervalRatio}</span>
-              <span class="specimen-tag">{motif.code} · {motif.nameZh} · {motif.hexBadge}</span>
+              <span class="opus-tag">
+                {post.data.draft && <span class="draft-badge">草稿</span>}
+                OP. {opusNum}{motif && ` · ${motif.intervalLatin} · ${motif.intervalRatio}`}
+              </span>
+              {motif && <span class="specimen-tag">{motif.code} · {motif.nameZh} · {motif.hexBadge}</span>}
             </div>
             <h2 class="card-title">{post.data.title}</h2>
             {post.data.description && <p class="card-desc">{post.data.description}</p>}
@@ -62,7 +63,7 @@ const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
             <span>·</span>
             <span>约 {stats.minutes} 分钟</span>
             {post.data.tags.map((t) => (
-              <a href={`/tags/${encodeURIComponent(t)}`} class="card-tag">#{t}</a>
+              <a href={sitePath(`/tags/${encodeURIComponent(t)}`)} class="card-tag">#{t}</a>
             ))}
           </div>
         </article>

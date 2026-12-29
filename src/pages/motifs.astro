@@ -2,298 +2,354 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PreludeMotif from '../components/PreludeMotif.astro';
 import CodaMotif from '../components/CodaMotif.astro';
+import { SITE_CONFIG } from '../config/site.config';
 import { getPreludeFamilies, getCodaFamilies } from '../lib/motifs';
 
-const preludes = getPreludeFamilies();
-const codas = getCodaFamilies();
-const defaultSeed = 'hygge-harmonic-specimen';
+const groups = [
+  { kind: 'prelude', title: '篇头曲线', label: 'PRELUDE', families: getPreludeFamilies() },
+  { kind: 'coda', title: '篇尾印章', label: 'CODA', families: getCodaFamilies() },
+] as const;
+const defaultSeed = 'fourier-01';
 ---
 
 <BaseLayout
-  title="确定性数学音乐函数族图鉴"
-  description="基于 31-bit Park-Miller PRNG 的 8 组篇头函数族与 7 组篇尾几何徽章图鉴及实时种子实验室"
+  title="函数图鉴"
+  description="挑选篇头曲线和篇尾印章，预览种子生成的图形，一键复制文章的 YAML 配置。"
 >
   <header class="plate-header">
-    <div class="plate-kicker font-mono">SRC / LIB / MOTIFS · SPECIMEN PLATE</div>
-    <div class="plate-title-row">
-      <h1>确定性数学音乐函数族图鉴 · Motif Families</h1>
-      <span class="plate-spec font-mono">31-bit Park-Miller PRNG · 8 Preludes + 7 Codas</span>
-    </div>
-    <p class="plate-desc">
-      每篇文章根据其标识符（Slug 或自定义种子）确定性映射出一组唯一的篇头谐波曲线与篇尾几何印章。无需手动配图，同一篇文章在任何时间编译都保持相同的数学签名；你也可以在下方输入任意新文章标题，实时预览全部 15 个函数族在不同种子下的形态变化。
-    </p>
-
-    <div class="seed-lab font-sans">
-      <label for="seed-input" class="seed-label font-mono">LIVE SEED LAB:</label>
-      <input
-        id="seed-input"
-        type="text"
-        value={defaultSeed}
-        placeholder="输入任意文章标题或种子（如：transformer-attention-notes）"
-        class="font-mono"
-      />
-      <button type="button" id="random-seed-btn" class="random-btn font-mono">随机种子 ↻</button>
-    </div>
+    <div class="plate-kicker font-mono">{SITE_CONFIG.title.toUpperCase()} · MOTIF FAMILIES</div>
+    <h1>函数图鉴</h1>
+    <p class="plate-desc">输入种子，选好篇头和篇尾，再将配置粘贴到文章开头的两行 <code>---</code> 之间。</p>
+    {!SITE_CONFIG.features.motifs && (
+      <p class="notice">本站已关闭文章插画。要在文章中显示图案，请先启用 <code>features.motifs</code>。</p>
+    )}
+    <noscript>请启用 JavaScript 以试用不同的种子并复制配置。</noscript>
   </header>
 
-  <section class="plate-section">
-    <div class="section-bar font-mono">
-      <span>I · ARTICLE PRELUDE FAMILIES（篇头 · {preludes.length}）</span>
-      <span>generatePrelude(seed, familyId)</span>
+  <div class="picker">
+    <div class="seed-lab font-sans">
+      <label for="seed-input">图形种子</label>
+      <input id="seed-input" type="text" value={defaultSeed} spellcheck="false"
+        autocomplete="off" placeholder={defaultSeed} class="font-mono" />
+      <button type="button" id="random-seed-btn">随机种子 ↻</button>
     </div>
 
-    <div class="prelude-grid">
-      {preludes.map((p) => (
-        <div class="specimen-card" data-prelude-card={p.id}>
-          <div class="card-head font-mono">
-            <span><strong>{p.code}</strong> · {p.id} · {p.nameZh}</span>
-            <span class="seed-readout" data-seed-badge>seed: "{defaultSeed}"</span>
-          </div>
-          <div class="svg-mount">
-            <PreludeMotif seedKey={`${defaultSeed}-${p.id}`} family={p.id} compact />
-          </div>
+    <div class="selection-bar font-sans">
+      <div class="selection-row">
+        <div class="choices">
+          {groups.map(({ kind, families }) => (
+            <a href={`#${kind}-group`} class="choice" title={kind === 'coda' ? '选择篇尾印章' : '选择篇头曲线'}>
+              <span class="font-mono" id={`${kind}-code`}>{families[0].code}</span>
+              <span id={`${kind}-name`}>{families[0].nameZh}</span>
+            </a>
+          ))}
         </div>
-      ))}
+        <button type="button" id="toggle-motif-yaml" class="font-mono"
+          aria-expanded="false" aria-controls="motif-preview">YAML <span aria-hidden="true">⌄</span></button>
+        <button type="button" id="copy-motif-config">复制文章配置</button>
+      </div>
+      <div id="motif-preview" hidden>
+        <textarea id="motif-yaml" class="font-mono" readonly rows="4" spellcheck="false"
+          aria-label="文章的 motif 配置"></textarea>
+        <p>如果文章中已有 <code>motif</code>，请替换整段。</p>
+      </div>
+      <div id="motif-status" role="status"></div>
     </div>
-  </section>
 
-  <section class="plate-section">
-    <div class="section-bar font-mono">
-      <span>II · ARTICLE CODA FAMILIES（篇尾 · {codas.length}）</span>
-      <span>generateCoda(seed, familyId)</span>
-    </div>
-
-    <div class="coda-grid">
-      {codas.map((c) => (
-        <div class="specimen-card" data-coda-card={c.id}>
-          <div class="card-head font-mono">
-            <span><strong>{c.code}</strong> · {c.nameZh}</span>
-            <span class="seed-readout" data-seed-badge>{c.id}</span>
-          </div>
-          <div class="svg-mount">
-            <CodaMotif seedKey={`${defaultSeed}-${c.id}`} family={c.id} compact />
-          </div>
-        </div>
-      ))}
-    </div>
-  </section>
-
-  <script>
-    import { generatePrelude, generateCoda, type MotifRenderResult } from '../lib/motifs';
-
-    const strokeVar = (tier: 'primary' | 'secondary' | 'tertiary') =>
-      tier === 'primary'
-        ? 'var(--curve-primary)'
-        : tier === 'secondary'
-          ? 'var(--curve-secondary)'
-          : 'var(--curve-tertiary)';
-
-    function renderSvgHtml(m: MotifRenderResult, isCoda = false): string {
-      const lines = m.axisLines
-        .map(
-          (l) =>
-            `<line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="var(--curve-axis)" stroke-width="0.85" />`
-        )
-        .join('');
-      const paths = m.curves
-        .map(
-          (c) =>
-            `<path d="${c.d}" fill="none" stroke="${strokeVar(c.tier)}" stroke-width="${c.strokeWidth ?? 0.9}" stroke-opacity="${c.opacity ?? 0.86}" ${c.dasharray ? `stroke-dasharray="${c.dasharray}"` : ''} stroke-linecap="round" stroke-linejoin="round" />`
-        )
-        .join('');
-      const nodes = m.nodes
-        .map(
-          (n) =>
-            `<circle cx="${n.cx.toFixed(2)}" cy="${n.cy.toFixed(2)}" r="${n.r}" fill="${n.accent ? 'var(--node-accent)' : 'var(--curve-secondary)'}" fill-opacity="${n.opacity ?? 1}" />`
-        )
-        .join('');
-
-      if (isCoda) {
-        return `
-          <figure class="motif-frame coda-motif compact">
-            <div style="max-width:440px;margin:0 auto">
-              <svg viewBox="${m.viewBox}">${lines}${paths}${nodes}</svg>
+    {groups.map(({ kind, title, label, families }) => (
+      <section class="plate-section" id={`${kind}-group`} aria-labelledby={`${kind}-title`}>
+        <h2 id={`${kind}-title`}>
+          {title}
+          <span class="font-mono">{label} / {String(families.length).padStart(2, '0')}</span>
+        </h2>
+        <div class={`${kind}-grid`} role="radiogroup" aria-labelledby={`${kind}-title`}>
+          {families.map((family, index) => (
+            <div class="specimen-card"
+              data-prelude-card={kind === 'prelude' ? family.id : undefined}
+              data-coda-card={kind === 'coda' ? family.id : undefined}>
+              <label class="card-head font-sans">
+                <input type="radio" name={kind} value={family.id} checked={index === 0}
+                  data-code={family.code} data-name={family.nameZh} />
+                <span class="font-mono">{family.code}</span>
+                {family.nameZh}
+                <small class="font-mono">{family.id}</small>
+              </label>
+              {kind === 'prelude'
+                ? <PreludeMotif seedKey={defaultSeed} family={family.id} compact />
+                : <CodaMotif seedKey={defaultSeed} family={family.id} compact />}
             </div>
-            <figcaption class="font-mono" style="margin-top:0.35rem;font-size:0.66rem;color:var(--fg-faint);text-align:center">
-              FINE · ${m.nameEn} · <i>${m.formula}</i> · ${m.hexBadge}
-            </figcaption>
-          </figure>
-        `;
-      }
-
-      return `
-        <figure class="motif-frame prelude-motif compact">
-          <svg viewBox="${m.viewBox}">${lines}${paths}${nodes}</svg>
-          <figcaption class="font-mono" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-top:0.45rem;padding-top:0.45rem;border-top:1px solid var(--border);font-size:0.66rem;color:var(--fg-faint)">
-            <span>PRELUDE · ${m.nameEn}</span>
-            <span style="font-style:italic;color:var(--fg-muted);opacity:0.82">${m.formula}</span>
-            <span>${m.intervalRatio} · ${m.hexBadge}</span>
-          </figcaption>
-        </figure>
-      `;
-    }
-
-    const input = document.getElementById('seed-input') as HTMLInputElement | null;
-    const randBtn = document.getElementById('random-seed-btn');
-
-    function refreshAll(seed: string) {
-      const clean = seed.trim() || 'iolzyy';
-      document.querySelectorAll<HTMLElement>('[data-prelude-card]').forEach((card) => {
-        const id = card.dataset.preludeCard!;
-        const m = generatePrelude(`${clean}-${id}`, id);
-        const mount = card.querySelector('.svg-mount');
-        const badge = card.querySelector('[data-seed-badge]');
-        if (mount) mount.innerHTML = renderSvgHtml(m, false);
-        if (badge) badge.textContent = `${m.intervalLatin} · ${m.hexBadge}`;
-      });
-      document.querySelectorAll<HTMLElement>('[data-coda-card]').forEach((card) => {
-        const id = card.dataset.codaCard!;
-        const m = generateCoda(`${clean}-${id}`, id);
-        const mount = card.querySelector('.svg-mount');
-        const badge = card.querySelector('[data-seed-badge]');
-        if (mount) mount.innerHTML = renderSvgHtml(m, true);
-        if (badge) badge.textContent = m.hexBadge;
-      });
-    }
-
-    const SAMPLES = [
-      'qwen2-vl-lora-finetuning',
-      'cs61b-graph-algorithms',
-      'euler-identity-harmony',
-      'pythagorean-comma-notes',
-      'cuda-nvjitlink-debugging',
-      'fourier-epicycles-lab',
-    ];
-
-    input?.addEventListener('input', () => refreshAll(input.value));
-    randBtn?.addEventListener('click', () => {
-      if (!input) return;
-      const pick = SAMPLES[Math.floor(Math.random() * SAMPLES.length)] + '-' + Math.floor(Math.random() * 99);
-      input.value = pick;
-      refreshAll(pick);
-    });
-  </script>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
 </BaseLayout>
 
+<script>
+  import { copyText } from '../lib/clipboard';
+  import { generatePrelude, generateCoda, type MotifRenderResult } from '../lib/motifs';
+
+  const input = document.querySelector<HTMLInputElement>('#seed-input')!;
+  const radios = document.querySelectorAll<HTMLInputElement>('.specimen-card input[type="radio"]');
+  const copy = document.getElementById('copy-motif-config')!;
+  const toggle = document.getElementById('toggle-motif-yaml')!;
+  const preview = document.getElementById('motif-preview')!;
+  const yaml = document.querySelector<HTMLTextAreaElement>('#motif-yaml')!;
+  const status = document.getElementById('motif-status')!;
+
+  // Keep the article's original figure, accessibility attributes and caption styles.
+  function draw(figure: HTMLElement, m: MotifRenderResult, isCoda: boolean) {
+    const svg = figure.querySelector('svg')!;
+    const fragment = document.createDocumentFragment();
+    function append(tag: 'line' | 'path' | 'circle', attrs: Record<string, string | number | undefined>) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [name, value] of Object.entries(attrs)) {
+        if (value !== undefined) el.setAttribute(name, String(value));
+      }
+      fragment.append(el);
+    }
+    for (const line of m.axisLines) {
+      append('line', { ...line, stroke: 'var(--curve-axis)', 'stroke-width': 0.85 });
+    }
+    for (const path of m.curves) {
+      append('path', {
+        d: path.d, fill: 'none', stroke: `var(--curve-${path.tier})`,
+        'stroke-width': path.strokeWidth ?? 0.9, 'stroke-opacity': path.opacity ?? (isCoda ? 0.88 : 0.85),
+        'stroke-dasharray': path.dasharray, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+      });
+    }
+    for (const node of m.nodes) {
+      append('circle', {
+        cx: node.cx.toFixed(2), cy: node.cy.toFixed(2), r: node.r,
+        fill: node.accent ? 'var(--node-accent)' : isCoda ? 'var(--curve-primary)' : 'var(--curve-secondary)',
+        'fill-opacity': node.opacity ?? 1,
+      });
+    }
+    svg.replaceChildren(fragment);
+    figure.querySelector('.coda-formula, .motif-cap-mid')!.textContent = m.formula;
+    figure.querySelector('figcaption span:last-child')!.textContent =
+      isCoda ? m.hexBadge : `${m.intervalRatio} · ${m.hexBadge}`;
+  }
+
+  function setPreview(open: boolean) {
+    preview.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+  }
+  toggle.addEventListener('click', () => setPreview(preview.hidden));
+  document.querySelectorAll('.choice').forEach(link => link.addEventListener('click', () => setPreview(false)));
+
+  // JSON double-quoted strings are valid YAML scalars, including punctuation and quotes.
+  function quote(text: string): string {
+    return JSON.stringify(text).replace(/[\u007f-\u009f\u2028\u2029]/g,
+      c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+  }
+
+  let drawnSeed = input.defaultValue;
+  let frame = 0;
+  function update() {
+    const seed = input.value.trim() ? input.value : input.defaultValue;
+    const lines = ['motif:', `  seed: ${quote(seed)}`];
+    for (const radio of radios) {
+      if (!radio.checked) continue;
+      lines.push(`  ${radio.name}: ${quote(radio.value)}`);
+      document.getElementById(`${radio.name}-code`)!.textContent = radio.dataset.code!;
+      document.getElementById(`${radio.name}-name`)!.textContent = radio.dataset.name!;
+    }
+    yaml.value = lines.join('\n');
+    status.textContent = input.value.trim() ? '' : `已使用默认种子 ${seed}`;
+    copy.textContent = '复制文章配置';
+    cancelAnimationFrame(frame);
+    if (seed === drawnSeed) return;
+
+    frame = requestAnimationFrame(() => {
+      for (const radio of radios) {
+        const isCoda = radio.name === 'coda';
+        const generate = isCoda ? generateCoda : generatePrelude;
+        draw(radio.closest('.specimen-card')!.querySelector('figure')!, generate(seed, radio.value), isCoda);
+      }
+      drawnSeed = seed;
+    });
+  }
+
+  input.addEventListener('input', update);
+  radios.forEach(radio => radio.addEventListener('change', update));
+  document.getElementById('random-seed-btn')!.addEventListener('click', () => {
+    input.value = 'hygge-' + Math.random().toString(36).slice(2, 10);
+    update();
+  });
+  copy.addEventListener('click', async () => {
+    const value = yaml.value;
+    const copied = await copyText(value);
+    if (value !== yaml.value) return;
+    if (copied) {
+      copy.textContent = '已复制 ✓';
+      status.textContent = '请粘贴到文章头部的两行 --- 之间。';
+    } else {
+      setPreview(true);
+      yaml.focus();
+      yaml.select();
+      status.textContent = '无法自动复制，请手动复制上方选中的配置。';
+    }
+  });
+  update();
+</script>
+
 <style>
-  .plate-header {
-    padding-bottom: 1.5rem;
-    margin-bottom: 2rem;
-    border-bottom: 1px solid var(--border-strong);
-  }
   .plate-kicker {
-    font-size: 0.67rem;
-    letter-spacing: 0.14em;
+    font-size: .68rem;
+    letter-spacing: .14em;
     color: var(--accent);
-    margin-bottom: 0.35rem;
+    overflow-wrap: anywhere;
   }
-  .plate-title-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .plate-title-row h1 {
-    margin: 0;
-    font-size: 1.48rem;
-  }
-  .plate-spec {
-    font-size: 0.7rem;
-    color: var(--fg-faint);
-  }
-  .plate-desc {
-    font-size: 0.89rem;
+  h1 { margin: .2rem 0; font-size: 1.8rem; }
+  .plate-desc, .notice {
+    margin: .45rem 0 1.15rem;
     color: var(--fg-muted);
-    margin: 0.75rem 0 1.2rem;
+    font-size: .92rem;
   }
-  .seed-lab {
+  .seed-lab, .selection-row, .choices, .choice, .card-head {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-    padding: 0.65rem 0.85rem;
+    gap: .7rem;
+  }
+  .seed-lab {
+    font-size: .82rem;
+    padding: .8rem 1rem;
     border: 1px solid var(--border);
     border-radius: 6px;
     background: var(--bg-elevated);
   }
-  .seed-label {
-    font-size: 0.7rem;
-    color: var(--accent);
-    letter-spacing: 0.08em;
-  }
-  #seed-input {
-    flex: 1;
-    min-width: 180px;
-    padding: 0.35rem 0.6rem;
-    font-size: 0.78rem;
+  button, #seed-input, textarea {
     border: 1px solid var(--border-strong);
-    border-radius: 4px;
     background: var(--bg);
     color: var(--fg);
-    outline: none;
-  }
-  #seed-input:focus {
-    border-color: var(--accent);
-  }
-  .random-btn {
-    padding: 0.36rem 0.7rem;
-    font-size: 0.73rem;
     border-radius: 4px;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-subtle);
-    color: var(--fg);
-    cursor: pointer;
+    padding: .5rem .7rem;
+    font-size: .8rem;
+    line-height: 1.6;
   }
-  .random-btn:hover {
-    border-color: var(--accent);
+  #seed-input { flex: 1; min-width: 0; }
+  button { cursor: pointer; white-space: nowrap; font-family: inherit; }
+  button:hover, #seed-input:focus, .specimen-card:hover { border-color: var(--accent); }
+  button:focus-visible, input:focus-visible, a:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
   }
-  .plate-section {
-    margin-bottom: 2.6rem;
+  .selection-bar {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding-block: .85rem;
+    border-bottom: 1px solid var(--border-strong);
+    background: var(--bg);
   }
-  .section-bar {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.71rem;
-    letter-spacing: 0.08em;
+  .choices {
+    flex: 1;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    min-width: 0;
+  }
+  .choice { gap: .45rem; font-size: .8rem; }
+  .choice:hover { text-decoration: underline; text-underline-offset: .25em; }
+  .choice .font-mono, .card-head > span.font-mono {
+    color: var(--accent);
+    font-size: .74rem;
+    white-space: nowrap;
+  }
+  #toggle-motif-yaml { border-color: transparent; color: var(--fg-muted); }
+  #toggle-motif-yaml:hover { color: var(--accent); }
+  #toggle-motif-yaml span { display: inline-block; }
+  #toggle-motif-yaml[aria-expanded="true"] span { transform: rotate(180deg); }
+  #copy-motif-config {
+    min-width: 7.3rem;
+    color: var(--bg);
+    background: var(--fg);
+    border-color: var(--fg);
+  }
+  #copy-motif-config:hover { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--accent); }
+  #motif-yaml {
+    display: block;
+    margin-top: .75rem;
+    width: 100%;
+    background: var(--code-bg);
+    resize: vertical;
+    overflow-wrap: anywhere;
+  }
+  #motif-preview p, #motif-status:not(:empty) {
+    font-size: .78rem;
     color: var(--fg-muted);
-    padding-bottom: 0.5rem;
-    margin-bottom: 1rem;
-    border-bottom: 1px solid var(--border);
+    margin: .5rem 0 0;
+    overflow-wrap: anywhere;
   }
-  .prelude-grid {
+  .plate-section, .specimen-card { scroll-margin-block-start: 8rem; }
+  .plate-section { margin-top: 2rem; }
+  h2 {
+    display: flex;
+    align-items: baseline;
+    gap: .75rem;
+    font-size: 1.08rem;
+    margin: 0 0 .85rem;
+  }
+  h2 span {
+    font-size: .7rem;
+    font-weight: normal;
+    letter-spacing: .08em;
+    color: var(--fg-muted);
+  }
+  .prelude-grid, .coda-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
   }
-  .coda-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-  }
+  .coda-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .specimen-card {
-    padding: 0.85rem 1rem;
+    position: relative;
+    padding: .85rem 1rem;
     border: 1px solid var(--border);
     border-radius: 6px;
     background: var(--bg-elevated);
   }
+  .specimen-card:has(:checked) {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
   .card-head {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
-    font-size: 0.7rem;
-    color: var(--fg-muted);
-    margin-bottom: 0.55rem;
+    cursor: pointer;
+    flex-wrap: wrap;
+    font-size: .83rem;
+    margin-bottom: .6rem;
+    gap: .2rem .55rem;
   }
-  .card-head strong {
-    color: var(--accent);
+  .card-head::after { content: ''; position: absolute; inset: 0; }
+  .card-head input {
+    margin: 0;
+    width: 1rem;
+    height: 1rem;
+    cursor: pointer;
+    accent-color: var(--accent);
+    position: relative;
+    z-index: 1;
+    scroll-margin-block: 9rem;
   }
-  .seed-readout {
-    color: var(--fg-faint);
-  }
+  .card-head small { margin-left: auto; font-size: .74rem; color: var(--fg-muted); }
+  .specimen-card :global(figcaption) { color: var(--fg-muted); overflow-wrap: anywhere; }
   @media (max-width: 640px) {
-    .coda-grid {
-      grid-template-columns: 1fr;
-    }
+    .seed-lab { padding: .7rem; gap: .45rem; flex-wrap: wrap; }
+    .seed-lab label { width: 100%; line-height: 1.4; }
+    #seed-input { font-size: 1rem; }
+    .selection-row { flex-wrap: wrap; gap: .35rem; }
+    .choices { flex-basis: 100%; gap: .15rem .6rem; }
+    .choice { font-size: .76rem; gap: .3rem; }
+    #copy-motif-config { flex: 1; }
+    .selection-bar { padding-block: .55rem; }
+    .coda-grid { grid-template-columns: minmax(0, 1fr); }
+    .specimen-card { padding: .7rem; }
+  }
+  @media (max-height: 540px) {
+    .selection-bar { position: static; }
+  }
+  .selection-bar:has(#motif-preview:not([hidden])) {
+    max-height: 65vh;
+    overflow-y: auto;
   }
 </style>

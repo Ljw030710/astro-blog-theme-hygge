@@ -4,17 +4,21 @@ import '../styles/global.css';
 import { SITE_CONFIG } from '../config/site.config';
 import LeftRail from '../components/LeftRail.astro';
 import SearchModal from '../components/SearchModal.astro';
+import { sitePath } from '../lib/paths';
 
 interface Props {
   title?: string;
   description?: string;
   ogType?: 'website' | 'article';
+  postId?: string;
+  draft?: boolean;
 }
 
-const { title, description = SITE_CONFIG.description, ogType = 'website' } = Astro.props;
+const { title, description = SITE_CONFIG.description, ogType = 'website', postId, draft } = Astro.props;
 const pageTitle = title ? `${title} · ${SITE_CONFIG.title}` : `${SITE_CONFIG.title} — ${SITE_CONFIG.subtitle}`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? SITE_CONFIG.siteUrl).toString();
-const ogImageURL = new URL('/favicon.svg', Astro.site ?? SITE_CONFIG.siteUrl).toString();
+const card = postId && !draft ? `/og/posts/${postId}.png` : '/og/site.png';
+const ogImageURL = new URL(sitePath(card), Astro.site ?? SITE_CONFIG.siteUrl).href;
 ---
 
 <!doctype html>
@@ -25,13 +29,14 @@ const ogImageURL = new URL('/favicon.svg', Astro.site ?? SITE_CONFIG.siteUrl).to
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <meta name="author" content={SITE_CONFIG.author} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {draft && <meta name="robots" content="noindex,nofollow" />}
+    <link rel="icon" type="image/svg+xml" href={sitePath('/favicon.svg')} />
     <link rel="canonical" href={canonicalURL} />
     <link
       rel="alternate"
       type="application/rss+xml"
       title={`${SITE_CONFIG.title} RSS Feed`}
-      href="/rss.xml"
+      href={sitePath('/rss.xml')}
     />
 
     <!-- Open Graph / Social Preview Card -->
@@ -41,14 +46,19 @@ const ogImageURL = new URL('/favicon.svg', Astro.site ?? SITE_CONFIG.siteUrl).to
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:image" content={ogImageURL} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={pageTitle} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImageURL} />
+    <meta name="twitter:image:alt" content={pageTitle} />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
 
     <script is:inline define:vars={{ defaultTheme: SITE_CONFIG.defaultTheme }}>
       (function () {
         try {
-          localStorage.removeItem('iolzyy-theme');
           let saved = localStorage.getItem('hygge-theme') || defaultTheme;
           if (saved !== 'obsidian' && saved !== 'paper') saved = defaultTheme;
           document.documentElement.setAttribute('data-theme', saved);
@@ -56,7 +66,7 @@ const ogImageURL = new URL('/favicon.svg', Astro.site ?? SITE_CONFIG.siteUrl).to
       })();
     </script>
   </head>
-  <body>
+  <body data-code-copy={SITE_CONFIG.features.codeCopy ? 'enabled' : undefined}>
     <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
     <div class="app-shell">
       <LeftRail />
@@ -64,17 +74,21 @@ const ogImageURL = new URL('/favicon.svg', Astro.site ?? SITE_CONFIG.siteUrl).to
         <slot />
       </main>
     </div>
-    <SearchModal />
+    {SITE_CONFIG.features.search && <SearchModal />}
 
     <!-- Native Minimalist Image Lightbox -->
-    <dialog id="img-lightbox" class="img-lightbox" aria-label="图片放大预览">
-      <figure class="lightbox-figure">
-        <img id="lightbox-img" src="" alt="" />
-        <figcaption id="lightbox-caption" class="font-mono"></figcaption>
-      </figure>
-    </dialog>
+    {SITE_CONFIG.features.lightbox && (
+      <dialog id="img-lightbox" class="img-lightbox" aria-label="图片放大预览">
+        <figure class="lightbox-figure">
+          <img id="lightbox-img" alt="" />
+          <figcaption id="lightbox-caption" class="font-mono"></figcaption>
+        </figure>
+      </dialog>
+    )}
 
     <script>
+      import { copyText } from '../lib/clipboard';
+
       // Theme preset controller
       function syncThemeButtons(current: string) {
         document.querySelectorAll<HTMLButtonElement>('[data-set-theme]').forEach((btn) => {
@@ -89,8 +103,12 @@ const ogImageURL = new URL('/favicon.svg', Astro.site ?? SITE_CONFIG.siteUrl).to
         btn.addEventListener('click', () => {
           const next = btn.dataset.setTheme || 'paper';
           document.documentElement.setAttribute('data-theme', next);
-          localStorage.setItem('hygge-theme', next);
           syncThemeButtons(next);
+          try {
+            localStorage.setItem('hygge-theme', next);
+          } catch {
+            // The current page still switches themes when storage is unavailable.
+          }
         });
       });
 
@@ -108,7 +126,7 @@ const ogImageURL = new URL('/favicon.svg', Astro.site ?? SITE_CONFIG.siteUrl).to
       );
 
       // One-click copy button for every code block
-      document.querySelectorAll('.prose pre').forEach((pre) => {
+      document.querySelectorAll('body[data-code-copy] .prose pre').forEach((pre) => {
         if (pre.querySelector('.code-copy-btn')) return;
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -116,8 +134,7 @@ const ogImageURL = new URL('/favicon.svg', Astro.site ?? SITE_CONFIG.siteUrl).to
         btn.textContent = '复制';
         btn.addEventListener('click', async () => {
           const code = pre.querySelector('code')?.innerText ?? '';
-          await navigator.clipboard.writeText(code);
-          btn.textContent = '已复制 ✓';
+          btn.textContent = await copyText(code) ? '已复制 ✓' : '请手动复制';
           setTimeout(() => (btn.textContent = '复制'), 1500);
         });
         pre.appendChild(btn);
@@ -128,19 +145,21 @@ const ogImageURL = new URL('/favicon.svg', Astro.site ?? SITE_CONFIG.siteUrl).to
       const lbImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
       const lbCap = document.getElementById('lightbox-caption');
 
-      document.querySelectorAll<HTMLImageElement>('.prose img').forEach((img) => {
-        img.addEventListener('click', () => {
-          if (!lightbox || !lbImg) return;
-          lbImg.src = img.src;
-          lbImg.alt = img.alt || '';
-          if (lbCap) {
-            lbCap.textContent = img.alt ? `${img.alt} · 点击任意处或按 ESC 关闭` : '点击任意处或按 ESC 关闭';
-          }
-          lightbox.showModal();
+      if (lightbox && lbImg) {
+        document.querySelectorAll<HTMLImageElement>('.prose img').forEach((img) => {
+          if (img.closest('a')) return;
+          img.classList.add('zoomable');
+          img.addEventListener('click', () => {
+            lbImg.src = img.src;
+            lbImg.alt = img.alt || '';
+            if (lbCap) {
+              lbCap.textContent = img.alt ? `${img.alt} · 点击任意处或按 ESC 关闭` : '点击任意处或按 ESC 关闭';
+            }
+            lightbox.showModal();
+          });
         });
-      });
-
-      lightbox?.addEventListener('click', () => lightbox.close());
+        lightbox.addEventListener('click', () => lightbox.close());
+      }
     </script>
 
     <style>

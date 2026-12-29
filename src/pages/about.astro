@@ -3,18 +3,19 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PreludeMotif from '../components/PreludeMotif.astro';
 import CodaMotif from '../components/CodaMotif.astro';
 import { SITE_CONFIG } from '../config/site.config';
+import { sitePath } from '../lib/paths';
 ---
 
 <BaseLayout title="关于" description={`关于 ${SITE_CONFIG.title} — ${SITE_CONFIG.description}`}>
   <article class="about-page">
-    <PreludeMotif seedKey="about-quiet-corner" family="dipole-stream" />
+    {SITE_CONFIG.features.motifs && <PreludeMotif seedKey="about-quiet-corner" family="dipole-stream" />}
 
     <header class="about-head">
       <div class="about-kicker font-mono">ABOUT · QUIET CORNER</div>
       <h1 class="about-title">关于 {SITE_CONFIG.title}</h1>
     </header>
 
-    <div class="prose drop-cap">
+    <div class:list={['prose', { 'drop-cap': SITE_CONFIG.features.dropCap }]}>
       <p>
         <strong>Hygge</strong> 源自北欧日常语境，指一种安静、温润、不被外界催促的自在状态。这里是用 <strong>Astro Theme Hygge</strong> 搭建的极简个人博客空间，用来安放思考、技术笔记与日常随笔。
       </p>
@@ -29,12 +30,12 @@ import { SITE_CONFIG } from '../config/site.config';
           <strong>GitHub</strong>：<a href={SITE_CONFIG.githubUrl} target="_blank" rel="noopener">{SITE_CONFIG.githubUrl.replace(/^https?:\/\//, '')}</a>
         </li>
         <li>
-          <strong>RSS 订阅</strong>：<a href="/rss.xml">/rss.xml</a>（支持任意 RSS 阅读器订阅更新）
+          <strong>RSS 订阅</strong>：<a href={sitePath('/rss.xml')}>{sitePath('/rss.xml')}</a>（支持任意 RSS 阅读器订阅更新）
         </li>
       </ul>
     </div>
 
-    <CodaMotif seedKey="about-quiet-corner" family="harmonic-rose" />
+    {SITE_CONFIG.features.motifs && <CodaMotif seedKey="about-quiet-corner" family="harmonic-rose" />}
   </article>
 </BaseLayout>
 

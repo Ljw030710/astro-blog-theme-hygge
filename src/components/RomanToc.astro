@@ -19,7 +19,10 @@ const toRoman = (idx: number) => ROMAN[idx] ?? `${idx + 1}.`;
 {h2s.length > 1 && (
   <nav class="roman-toc font-sans" aria-label="本文目录">
     <div class="toc-label font-mono">─ 本文目录</div>
-    <ol class="toc-grid">
+    <button type="button" id="mobile-toc" aria-expanded="false" aria-controls="toc-links" hidden>
+      本文目录 · {h2s.length} 节
+    </button>
+    <ol class="toc-grid" id="toc-links">
       {h2s.map((h, idx) => (
         <li>
           <a href={`#${h.slug}`}>
@@ -32,11 +35,22 @@ const toRoman = (idx: number) => ROMAN[idx] ?? `${idx + 1}.`;
   </nav>
 )}
 
+<script>
+  const button = document.getElementById('mobile-toc');
+  if (button) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+    });
+  }
+</script>
+
 <style>
   .roman-toc {
     margin-bottom: 1.5rem;
     padding-bottom: 1.1rem;
   }
+  #mobile-toc { display: none; }
   .toc-label {
     font-size: 0.69rem;
     color: var(--fg-faint);
@@ -54,6 +68,7 @@ const toRoman = (idx: number) => ROMAN[idx] ?? `${idx + 1}.`;
   }
   .toc-grid a {
     display: inline-flex;
+    max-width: 100%;
     align-items: baseline;
     gap: 0.55rem;
     font-size: 0.83rem;
@@ -70,13 +85,36 @@ const toRoman = (idx: number) => ROMAN[idx] ?? `${idx + 1}.`;
     min-width: 1.25rem;
   }
   .toc-text {
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  @media (max-width: 600px) {
+  @media (max-width: 640px) {
+    .roman-toc {
+      margin: 0 0 1rem;
+      padding-bottom: 0;
+    }
+    .toc-label { display: none; }
+    #mobile-toc:not([hidden]) {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      background: transparent;
+      color: var(--fg-muted);
+      padding: .7rem 0;
+      border: 0;
+      cursor: pointer;
+    }
+    #mobile-toc::after { content: '＋'; color: var(--accent); }
+    #mobile-toc[aria-expanded="true"]::after { content: '－'; }
+    #mobile-toc:not([hidden])[aria-expanded="false"] + ol { display: none; }
     .toc-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .toc-text {
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
   }
 </style>

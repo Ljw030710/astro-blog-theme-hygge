@@ -1,5 +1,7 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
+import { getReadablePosts, postSeed, showPostMotif } from '../../lib/posts';
+import { sitePath } from '../../lib/paths';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import RomanToc from '../../components/RomanToc.astro';
 import PreludeMotif from '../../components/PreludeMotif.astro';
@@ -10,9 +12,7 @@ import { generatePrelude } from '../../lib/motifs';
 import { getReadingStats, formatSlashDate } from '../../lib/readingStats';
 
 export async function getStaticPaths() {
-  const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
-    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
-  );
+  const posts = await getReadablePosts();
   return posts.map((post, idx) => ({
     params: { slug: post.id },
     props: {
@@ -27,57 +27,58 @@ export async function getStaticPaths() {
 const { post, opusDefault, prevPost, nextPost } = Astro.props;
 const { Content, headings } = await render(post);
 
-const showMotif = SITE_CONFIG.features.motifs && (post.data.motif?.enabled ?? true);
-const seedKey = post.data.motif?.seed || post.id;
-const prelude = generatePrelude(seedKey, post.data.motif?.prelude);
+const seedKey = postSeed(post);
+const prelude = showPostMotif(post) ? generatePrelude(seedKey, post.data.motif?.prelude) : null;
 const opusStr = String(post.data.opus ?? opusDefault).padStart(2, '0');
 
 const dateStr = formatSlashDate(post.data.pubDate);
 const updatedStr = post.data.updatedDate ? formatSlashDate(post.data.updatedDate) : null;
 const stats = getReadingStats(post.body);
 
-const tocItems = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const tocItems = SITE_CONFIG.features.toc ? headings.filter((h) => h.depth === 2 || h.depth === 3) : [];
 const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
 let h2Counter = 0;
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description} ogType="article">
+<BaseLayout title={post.data.title} description={post.data.description} ogType="article" postId={post.id} draft={post.data.draft}>
   <article class="monograph-article" id="article-top">
-    {SITE_CONFIG.features.toc && <RomanToc headings={headings} />}
+    <div class="article-opening">
+      {SITE_CONFIG.features.toc && <RomanToc headings={headings} />}
+      {prelude && <PreludeMotif seedKey={seedKey} precomputed={prelude} />}
 
-    {showMotif && <PreludeMotif seedKey={seedKey} family={post.data.motif?.prelude} precomputed={prelude} />}
-
-    <header class="article-header">
-      <div class="opus-kicker font-mono">
-        OP. {opusStr} · {prelude.intervalLatin} · {prelude.intervalRatio}
-      </div>
-      <h1 class="article-title">{post.data.title}</h1>
-      {post.data.description && <p class="article-subtitle">{post.data.description}</p>}
-
-      <div class="meta-bar font-mono">
-        <div class="meta-left">
-          <time datetime={post.data.pubDate.toISOString()}>{dateStr}</time>
-          {updatedStr && (
-            <span class="updated-badge" title="最后修订日期">修订于 {updatedStr}</span>
-          )}
-          <span>{stats.wordsLabel}</span>
-          <span>约 {stats.minutes} 分钟</span>
-          {post.data.tags.map((tag) => (
-            <a href={`/tags/${encodeURIComponent(tag)}`} class="meta-tag">#{tag}</a>
-          ))}
+      <header class="article-header">
+        <div class="opus-kicker font-mono">
+          {post.data.draft && <span class="draft-badge">草稿 · 仅本地预览</span>}
+          OP. {opusStr}{prelude && ` · ${prelude.intervalLatin} · ${prelude.intervalRatio}`}
         </div>
+        <h1 class="article-title">{post.data.title}</h1>
+        {post.data.description && <p class="article-subtitle">{post.data.description}</p>}
 
-        {SITE_CONFIG.features.readingControls && (
-          <div class="meta-controls font-sans">
-            <button type="button" id="toggle-focus-btn" class="ctrl-btn">专注</button>
-            <button type="button" id="copy-link-btn" class="ctrl-btn">复制链接</button>
-            <span class="ctrl-sep">|</span>
-            <button type="button" id="font-dec-btn" class="ctrl-btn font-mono" aria-label="缩小字号">A-</button>
-            <button type="button" id="font-inc-btn" class="ctrl-btn font-mono" aria-label="放大字号">A+</button>
+        <div class="meta-bar font-mono">
+          <div class="meta-left">
+            <time datetime={post.data.pubDate.toISOString()}>{dateStr}</time>
+            {updatedStr && (
+              <span class="updated-badge" title="最后修订日期">修订于 {updatedStr}</span>
+            )}
+            <span>{stats.wordsLabel}</span>
+            <span>约 {stats.minutes} 分钟</span>
+            {post.data.tags.map((tag) => (
+              <a href={sitePath(`/tags/${encodeURIComponent(tag)}`)} class="meta-tag">#{tag}</a>
+            ))}
           </div>
-        )}
-      </div>
-    </header>
+
+          {SITE_CONFIG.features.readingControls && (
+            <div class="meta-controls font-sans">
+              <button type="button" id="toggle-focus-btn" class="ctrl-btn">专注</button>
+              <button type="button" id="copy-link-btn" class="ctrl-btn">复制链接</button>
+              <span class="ctrl-sep">|</span>
+              <button type="button" id="font-dec-btn" class="ctrl-btn font-mono" aria-label="缩小字号">A-</button>
+              <button type="button" id="font-inc-btn" class="ctrl-btn font-mono" aria-label="放大字号">A+</button>
+            </div>
+          )}
+        </div>
+      </header>
+    </div>
 
     <ExtensionSlot name="before-article" />
 
@@ -85,26 +86,26 @@ let h2Counter = 0;
       <Content />
     </div>
 
-    {showMotif && <CodaMotif seedKey={seedKey} family={post.data.motif?.coda} />}
+    {prelude && <CodaMotif seedKey={seedKey} family={post.data.motif?.coda} />}
 
     <ExtensionSlot name="after-article" />
 
     <footer class="article-footer font-mono">
       <div class="footer-row">
         <a href="#article-top" class="dal-segno">DAL SEGNO · 返回顶部 ↑</a>
-        <a href="/" class="all-posts-link">全部文章 ↗</a>
+        <a href={sitePath('/')} class="all-posts-link">全部文章 ↗</a>
       </div>
 
       {(prevPost || nextPost) && (
         <nav class="adjacent-nav font-sans" aria-label="相邻文章">
           {prevPost ? (
-            <a href={`/posts/${prevPost.id}`} class="adj-card">
+            <a href={sitePath(`/posts/${prevPost.id}/`)} class="adj-card">
               <span class="adj-label font-mono">← PREV</span>
               <span class="adj-title">{prevPost.data.title}</span>
             </a>
           ) : <div />}
           {nextPost ? (
-            <a href={`/posts/${nextPost.id}`} class="adj-card adj-right">
+            <a href={sitePath(`/posts/${nextPost.id}/`)} class="adj-card adj-right">
               <span class="adj-label font-mono">NEXT →</span>
               <span class="adj-title">{nextPost.data.title}</span>
             </a>
@@ -156,6 +157,7 @@ let h2Counter = 0;
   </div>
 
   <script>
+    import { copyText } from '../../lib/clipboard';
     let scale = 1.0;
     const applyScale = () => {
       document.body.style.setProperty('--reading-scale', scale.toFixed(2));
@@ -179,11 +181,8 @@ let h2Counter = 0;
 
     const copyBtn = document.getElementById('copy-link-btn');
     copyBtn?.addEventListener('click', async () => {
-      await navigator.clipboard.writeText(window.location.href);
-      if (copyBtn) {
-        copyBtn.textContent = '已复制 ✓';
-        setTimeout(() => (copyBtn.textContent = '复制链接'), 1500);
-      }
+      copyBtn.textContent = await copyText(window.location.href) ? '已复制 ✓' : '请复制地址栏';
+      setTimeout(() => (copyBtn.textContent = '复制链接'), 1500);
     });
 
     // Floating Dock + ScrollSpy
@@ -211,8 +210,8 @@ let h2Counter = 0;
       link.addEventListener('click', () => setPanelOpen(false));
     });
 
-    document.addEventListener('click', (e) => {
-      if (panel && !panel.hidden && !dock?.contains(e.target as Node)) {
+    if (panel) document.addEventListener('click', (e) => {
+      if (!panel.hidden && !dock?.contains(e.target as Node)) {
         setPanelOpen(false);
       }
     });
@@ -230,6 +229,7 @@ let h2Counter = 0;
       const visible = window.scrollY > 300;
       dock?.classList.toggle('visible', visible);
       dock?.setAttribute('aria-hidden', String(!visible));
+      dock?.toggleAttribute('inert', !visible);
       if (!visible && panel && !panel.hidden) {
         setPanelOpen(false);
       }
@@ -311,6 +311,7 @@ let h2Counter = 0;
   }
   .meta-controls {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
   }
@@ -510,6 +511,16 @@ let h2Counter = 0;
   }
 
   @media (max-width: 640px) {
+    .article-opening {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .article-opening :global(.roman-toc) {
+      order: 1;
+    }
+    .article-header {
+      margin-bottom: 1rem;
+    }
     .article-title {
       font-size: 1.52rem;
     }

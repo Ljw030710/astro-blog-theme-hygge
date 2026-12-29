@@ -1,6 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CodaMotif from '../components/CodaMotif.astro';
+import { SITE_CONFIG } from '../config/site.config';
+import { sitePath } from '../lib/paths';
 ---
 
 <BaseLayout title="404 · 未找到页面" description="页面不存在或已迁移至新地址">
@@ -12,13 +14,13 @@ import CodaMotif from '../components/CodaMotif.astro';
     </p>
 
     <div class="nf-actions font-mono">
-      <a href="/" class="nf-btn primary">← 返回首页</a>
-      <a href="/archives" class="nf-btn">浏览全部归档</a>
+      <a href={sitePath('/')} class="nf-btn primary">← 返回首页</a>
+      <a href={sitePath('/archives')} class="nf-btn">浏览全部归档</a>
     </div>
 
-    <div class="nf-motif">
+    {SITE_CONFIG.features.motifs && <div class="nf-motif">
       <CodaMotif seedKey="theme-404-sinc-cadence" family="sinc-decay" />
-    </div>
+    </div>}
   </section>
 
   <script is:inline>

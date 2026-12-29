@@ -1,8 +1,10 @@
 ---
 import { SITE_CONFIG } from '../config/site.config';
 import ExtensionSlot from './ExtensionSlot.astro';
+import { base, sitePath } from '../lib/paths';
 
-const pathname = Astro.url.pathname;
+const pathname = base === '/' ? Astro.url.pathname : Astro.url.pathname.slice(base.length) || '/';
+const nav = SITE_CONFIG.nav.filter(item => SITE_CONFIG.features.motifs || item.href !== '/motifs');
 const isActive = (href: string) =>
   href === '/' ? pathname === '/' || pathname.startsWith('/posts') : pathname.startsWith(href);
 ---
@@ -10,7 +12,7 @@ const isActive = (href: string) =>
 <aside class="left-rail">
   <div class="rail-sticky">
     <div class="brand-block">
-      <a href="/" class="brand-mark">
+      <a href={sitePath('/')} class="brand-mark">
         <span class="monogram">{SITE_CONFIG.title.slice(0, 1).toLowerCase()}<span class="prime">′</span></span>
         <span class="brand-name font-mono">{SITE_CONFIG.title}</span>
       </a>
@@ -18,11 +20,11 @@ const isActive = (href: string) =>
     </div>
 
     <nav class="rail-nav font-sans" aria-label="主导航">
-      {SITE_CONFIG.nav.map((item) => (
+      {nav.map((item) => (
         <a
-          href={item.href}
+          href={sitePath(item.href)}
           class:list={['nav-link', { active: isActive(item.href) }]}
-          target={item.external ? '_blank' : undefined}
+          target={'external' in item && item.external ? '_blank' : undefined}
         >
           <span class="active-tick" aria-hidden="true"></span>
           <span>{item.label}</span>
@@ -59,7 +61,7 @@ const isActive = (href: string) =>
           GitHub ↗
         </a>
         <span class="ext-dot">·</span>
-        <a href="/rss.xml" target="_blank" rel="noopener" class="gh-link" title="RSS 订阅源">
+        <a href={sitePath('/rss.xml')} target="_blank" rel="noopener" class="gh-link" title="RSS 订阅源">
           RSS ↗
         </a>
       </div>

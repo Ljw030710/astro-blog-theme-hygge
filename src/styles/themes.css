@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pluggable Theme Token System (3 Curated Minimalist Presets)
+   Pluggable Theme Token System (2 Curated Minimalist Presets)
    To add a new theme preset later: define [data-theme="your-theme"] tokens
    and register its label in src/config/site.config.ts!
    ========================================================================== */
@@ -12,7 +12,7 @@
   --bg-subtle: #ede9e0;
   --fg: #1d1e20;
   --fg-muted: #615f5a;
-  --fg-faint: #949088;
+  --fg-faint: #716e68;
   --border: #e3dfd6;
   --border-strong: #ccc6ba;
   --accent: #c4452d;
@@ -33,7 +33,7 @@
   --bg-subtle: #171b22;
   --fg: #e8e5df;
   --fg-muted: #98958e;
-  --fg-faint: #5e5d59;
+  --fg-faint: #888681;
   --border: #232730;
   --border-strong: #323744;
   --accent: #e05a47;

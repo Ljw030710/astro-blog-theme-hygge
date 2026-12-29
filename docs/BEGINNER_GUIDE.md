@@ -9,30 +9,29 @@
 
 ```mermaid
 flowchart LR
-  A["点击右上角绿色按钮<br/>Use this template"] --> B{"你想怎么使用？"}
-  B -->|"路线一：纯网页操作<br/>不用装任何软件（5分钟上线）"| C["开启 GitHub Pages<br/>直接在网页修改名字与写文章"]
-  B -->|"路线二：电脑本地写作<br/>边写边预览（推荐长期写作者）"| D["电脑安装 Node.js 与编辑器<br/>本地写 Markdown 一键同步"]
+  B{"你想怎么使用？"} -->|"路线一：网页发布"| C["Use this template 建仓库<br/>开启 GitHub Pages"]
+  B -->|"路线二：本地预览"| D["下载 ZIP 并解压<br/>安装 Node.js 和编辑器"]
 ```
 
-- **如果你今天只想最快看到自己的网站上线，不想在电脑上装环境**：直接看 **【路线一：5 分钟纯网页零代码上线】**。
-- **如果你想在自己电脑上用舒服的编辑器（如 Obsidian / VS Code / Typora）写文章并实时预览**：看完路线一建好仓库后，接着看 **【路线二：电脑本地写作完整步骤】**。
+- **如果你今天只想最快看到自己的网站上线，不想在电脑上装环境**：直接看 **【路线一：用网页发布到 GitHub Pages】**。
+- **想先在电脑上写作、查看效果**：直接看 **【路线二】**。下载模板 ZIP 并解压即可，本地预览不需要建仓库、登录 GitHub 或上传任何文件。
 
 ---
 
-## 别害怕代码目录：你永远只需要认识这 3 个地方！
+## 日常使用的 4 个位置
 
-打开项目后你会看到十几个文件夹，**90% 的系统代码你一辈子都不用碰**。日常使用只需要记住这 **3 个位置**：
+写文章和设置站点时，常用的是下面这些文件。
 
 | 你想做的事 | 只需要打开的位置 | 说明 |
 | :--- | :--- | :--- |
 | **1. 改博客名字、签名、链接** | `src/config/site.config.ts` | 全站唯一的设置表，把引号里的文字改成你的即可 |
 | **2. 改“关于我”个人介绍** | `src/pages/about.astro` | 把里面的中文段落改成你自己的自我介绍 |
-| **3. 写新文章 / 删改旧文章** | `src/content/blog/` 文件夹 | 里面每一个 `.md` 文件就是一篇文章 |
+| **3. 写新文章 / 删改旧文章** | `src/content/blog/` 文件夹 | 每个 `.md` 或 `.mdx` 文件是一篇文章 |
 | **4. 给文章放配图** | `public/images/posts/` 文件夹 | 把图片放进这里，文章里就能直接引用展示 |
 
 ---
 
-## 路线一：5 分钟纯网页零代码上线（无需安装任何软件）
+## 路线一：用网页发布到 GitHub Pages（无需安装任何软件）
 
 只要你有一个 [GitHub](https://github.com/) 账号，全程在浏览器里点鼠标就能上线：
 
@@ -42,7 +41,7 @@ flowchart LR
    ```text
    你的GitHub用户名.github.io
    ```
-   > **举例**：假如你的 GitHub 用户名叫 `zhangsan`，那就填 `zhangsan.github.io`（注意大小写无所谓，但后缀必须是 `.github.io`，这样 GitHub 会免费送你这个网址！）。
+   > 例如用户名是 `zhangsan`，仓库名就填 `zhangsan.github.io`。如果已有个人主页，可以另建 `blog` 仓库，对应的访问地址是 `https://zhangsan.github.io/blog/`。
 3. 确保勾选 **Public（公开）**，点击右下角绿色的 **`Create repository`**。
 
 ### 第 2 步：开启 GitHub 自动建站开关
@@ -59,20 +58,21 @@ flowchart LR
    description: '记录生活与思考。',                // 同上
    author: '张三',                                // 你的名字
    siteUrl: 'https://zhangsan.github.io',        // 换成你的用户名
+   base: '/',                                    // 若另建 blog 仓库则改为 '/blog'
    githubUrl: 'https://github.com/zhangsan',     // 换成你的用户名
    ```
 3. 点击页面右上角绿色的 **`Commit changes...`** 按钮确认保存！
-4. 等待约 **1 分钟**（你可以点仓库顶部的 `Actions` 标签看黄色小圆圈变成绿色对勾 ✓），在浏览器输入 `https://你的用户名.github.io` —— **恭喜，你的专属博客已经正式上线全球可访问了！**
+4. 等 Actions 里的发布任务成功，再访问你设置的地址。请把 `siteUrl` 的示例域名换成自己的，保持其中不含子目录名。RSS、站点地图与分享图都靠它生成完整链接。
 
 ### 第 4 步：纯网页怎么发新文章？
 1. 在仓库页面点进 `src/content/blog/` 文件夹。
 2. 点击右上角 **`Add file` → `Create new file`**。
 3. 文件名填英文或拼音加 `.md`，例如 `my-first-post.md`。
-4. 复制粘贴下面这段最简模板，在横线下面写正文，点右上角 **`Commit changes...`** 保存，等 1 分钟网站就自动更新了：
+4. 复制粘贴下面这段最简模板，在横线下面写正文，点右上角 **`Commit changes...`** 保存，等待 Actions 完成发布：
    ```markdown
    ---
    title: "我的第一篇博客"
-   description: "今天用五分钟搭好了自己的小站。"
+   description: "记录搭建个人博客的第一天。"
    pubDate: 2026-12-23
    tags: ["随笔"]
    ---
@@ -90,18 +90,18 @@ flowchart LR
 
 如果你喜欢在电脑上离线写长文、拖放本地图片、边写边看排版效果，按下面做一次初始化即可：
 
-### 第 1 步：安装两个必备免费工具（只需装一次）
+### 第 1 步：安装本地写作工具（只需装一次）
 1. **安装 Node.js**（博客的本地编译引擎）：
    - **Windows / macOS 通用简单装法**：打开官网 https://nodejs.org/ ，下载左边带 **LTS（长期支持版）** 的安装包，一路点“下一步”安装完成。
    - *(macOS 如果装过 Homebrew，也可以打开“终端”输入 `brew install node` 回车)*。
 2. **安装顺手的写作编辑器（任选其一，全免费）**：
    - 喜欢所见即所得像写 Word 一样：下载 **[Obsidian](https://obsidian.md/)**（直接把项目的 `src/content/blog` 文件夹当成笔记库打开即可！）
    - 喜欢全能代码与文章一体：下载 **[VS Code](https://code.visualstudio.com/)**
-   - 以及安装 **[GitHub Desktop](https://desktop.github.com/)**（纯图形界面同步代码到 GitHub，完全不用背 `git` 命令！）。
+   - 需要与 GitHub 同步时，可另装 [GitHub Desktop](https://desktop.github.com/)。
 
 ### 第 2 步：把你的博客仓库下载到电脑桌面
-1. 打开 **GitHub Desktop**，登录你的 GitHub 账号。
-2. 点击 **Clone a repository**，选中你在路线一创建的 `<你的用户名>.github.io` 仓库，选择保存在桌面（Desktop），点击 **Clone**。
+- 只想在本地试用：在模板仓库点 **Code → Download ZIP**，解压后打开含有 `package.json` 的文件夹。
+- 已完成路线一：打开 GitHub Desktop，登录后点 **Clone a repository**，选自己的博客仓库并保存到桌面。
 
 ### 第 3 步：打开终端运行本地预览
 - **macOS 打开终端方法**：在桌面文件夹上右键 → 选择“新建位于文件夹位置的终端窗口”（或在 VS Code 里按 `` Ctrl + ` `` 打开底部终端）。
@@ -110,14 +110,14 @@ flowchart LR
 依次输入以下两行命令（第一行只需第一次运行时执行）：
 
 ```bash
-# 第一次下载后安装所需组件（约需半分钟）
-npm install
+# 按锁文件安装项目依赖
+npm ci
 
 # 启动本地实时预览服务器
 npm run dev
 ```
 
-看到屏幕出现 `Local: http://localhost:4321/` 后，用浏览器打开 **http://localhost:4321/** —— 现在你在电脑上修改任何文章按下保存（`Cmd+S` / `Ctrl+S`），浏览器画面会**毫秒级自动刷新**！
+打开终端里 `Local` 旁的网址，例如 `http://localhost:4321/`。若设了 `base: '/blog'`，则打开 `http://localhost:4321/blog/`。保存文章后，浏览器会自动刷新。按 `Ctrl+C` 可结束预览。
 
 ### 第 4 步：日常写新文章、插图片与发布上线
 
@@ -126,7 +126,7 @@ npm run dev
    ```bash
    npm run new "周末读书笔记"
    ```
-   然后去 `src/content/blog/` 文件夹打开刚生成的 `.md` 文件开始写正文。
+   去 `src/content/blog/` 打开新生成的 `.md` 文件。未写完时，可在开头两行 `---` 之间加上 `draft: true`。
 2. **怎么插入本地图片？**
    - 把你的截图或照片（比如 `cat.jpg`）复制进项目的 `public/images/posts/` 文件夹里；
    - 在文章正文想放图的地方写一行：
@@ -134,16 +134,17 @@ npm run dev
      ![我家小猫](/images/posts/cat.jpg)
      ```
    - 注意路径开头直接写 `/images/posts/...`（**不要**带 `/public` 这几个字）。发布后读者点击图片还能全屏放大！
-3. **怎么同步发布到线上？**
-   - 打开 **GitHub Desktop**，左下角 Summary 随便填一句（比如“发了新文章”），点蓝色 **`Commit to main`**，再点顶部 **`Push origin`**！
-   - 推送上去后，路线一配置好的 GitHub Actions 会自动在云端帮你编译并更新线上网站，约 1 分钟即可在线看到新文章！
+3. **核对正式版，再决定是否发布**
+   - 在项目目录运行 `npm run build`，再运行 `npm run preview`。这两步不会上传。打开终端给出的本地地址，可以检查正式版是否隐藏草稿。
+   - 构建后，在 `dist/og/posts/` 查看每篇文章的分享图片。改标题、种子或默认主题后，重新构建即可更新。
+   - 只做本地预览到这里即可。准备上线时，核对个人信息和要提交的文件。在自己已配置 Pages 工作流的仓库中，用 GitHub Desktop 提交并推送到 `main`。等 Actions 完成，查看正式网址。无需运行 `npm run deploy`。
 
 ---
 
 ## 新手常见问题急救箱（FAQ）
 
 ### Q1：修改了文章或配置，线上网址打开还是旧的？
-1. 先点开你 GitHub 仓库顶部的 **`Actions`** 标签页，确认最新一次任务已经变成 **绿色对勾 ✓**（正在转黄圈说明还在云端编译中，大约需要 40–60 秒）。
+1. 先点开你 GitHub 仓库顶部的 **`Actions`** 标签页，确认最新一次任务已经变成 **绿色对勾 ✓**（黄圈表示还在运行）。
 2. 变绿后如果浏览器还是旧画面，是因为浏览器缓存，按 **`Cmd + Shift + R`**（Mac）或 **`Ctrl + F5`**（Windows）强制刷新一次就出来了。
 
 ### Q2：文章写了一半还没写完，怎么先保存但不显示在网站上？
@@ -155,15 +156,26 @@ pubDate: 2026-12-23
 draft: true
 ---
 ```
-这样本地预览或保存备份都没问题，正式网站上会自动隐藏这篇文章；等写完了把 `draft: true` 删掉即可。
+运行 `npm run dev`，从首页、归档或标签点进带「草稿」标记的文章。它不会出现在搜索或 RSS 中，也没有正式页面和分享图。写好后删除 `draft: true` 再构建。
+
+**草稿不等于保密。** 公开仓库里的 Markdown 文件仍可被读取。`public/` 中的资源也会原样发布，包括仅草稿使用的配图。
 
 ### Q3：我不想要某篇文章顶部的数学曲线插画，或者想换一种图案怎么办？
-- **想换一种你喜欢的曲线**：打开你博客里的 **`函数图鉴`** 页面（`/motifs`），看中哪一个记下它的英文 ID（例如 `chebyshev-fan` 或 `fermat-spiral`），在文章开头加上：
-  ```yaml
-  motif:
-    prelude: "chebyshev-fan"
-    coda: "fermat-spiral"
-  ```
+打开「函数图鉴」，输入 `fourier-01`，选中 P-03 高斯包络波包和 C-05 费马叶序涡旋印章。点击 **复制文章配置**，再打开文章文件。把复制的内容粘贴在第二个 `---` 分隔符之前，效果如下：
+
+```yaml
+---
+title: "周末读书笔记"
+pubDate: 2026-12-23
+motif:
+  seed: "fourier-01"
+  prelude: "wave-packet"
+  coda: "fermat-spiral"
+---
+```
+
+保留自己的标题和日期。`motif:` 顶格写，下面三行各缩进两格。已有 `motif:` 时要替换整段。复制受限时，点 **YAML** 可查看并手动复制。换成 `fourier-02`，观察图形如何变化。
+
 - **想在某篇文章单独关掉曲线**：在文章开头写：
   ```yaml
   motif:
@@ -171,9 +183,6 @@ draft: true
   ```
 - **想全站所有文章都关掉曲线**：打开 `src/config/site.config.ts`，把 `motifs: true` 改成 `motifs: false` 即可。
 
-### Q4：执行 `npm install` 在国内网络下载太慢卡住怎么办？
-先在终端运行一行切换国内淘宝镜像源，再重新 `npm install` 就会飞快：
-```bash
-npm config set registry https://registry.npmmirror.com
-npm install
-```
+### Q4：如何验证站内搜索？
+
+按 `/` 或 `Cmd/Ctrl + K`，也可点导航中的「检索」。示例文章中，试搜「黄金角」查看正文片段，再搜「阻尼谐振波」查看代码示例。索引仅在打开搜索时加载；若加载失败，点「重新加载」。
