@@ -35,7 +35,6 @@ export const SITE_CONFIG = {
   nav: [
     { label: '文章', href: '/' },
     { label: '归档', href: '/archives' },
-    { label: '函数图鉴', href: '/motifs' },
     { label: '关于', href: '/about' },
   ] satisfies NavItem[],
 
@@ -58,7 +57,7 @@ export const SITE_CONFIG = {
   // 6. 模块化功能开关
   features: {
     motifs: true,          // 自动为每篇文章生成确定性数学函数篇头 (Prelude) 与篇尾 (Coda)
-    toc: true,             // 文章顶部双栏罗马数字目录 + 右下角悬浮章节胶囊
+    toc: true,             // 宽屏侧栏目录，窄屏为文章顶部目录与右下角章节胶囊
     dropCap: true,         // 正文首段首字下沉排印
     readingControls: true, // 字号调节 (A- / A+)、专注阅读模式与链接复制
     search: true,          // 本地即时全文检索（快捷键 / 或 Cmd+K）

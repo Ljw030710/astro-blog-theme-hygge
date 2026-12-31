@@ -4,6 +4,7 @@ import { getReadablePosts, postSeed, showPostMotif } from '../../lib/posts';
 import { sitePath } from '../../lib/paths';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import RomanToc from '../../components/RomanToc.astro';
+import RailToc from '../../components/RailToc.astro';
 import PreludeMotif from '../../components/PreludeMotif.astro';
 import CodaMotif from '../../components/CodaMotif.astro';
 import ExtensionSlot from '../../components/ExtensionSlot.astro';
@@ -35,21 +36,29 @@ const dateStr = formatSlashDate(post.data.pubDate);
 const updatedStr = post.data.updatedDate ? formatSlashDate(post.data.updatedDate) : null;
 const stats = getReadingStats(post.body);
 
-const tocItems = SITE_CONFIG.features.toc ? headings.filter((h) => h.depth === 2 || h.depth === 3) : [];
 const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii'];
 let h2Counter = 0;
+const tocItems = (SITE_CONFIG.features.toc ? headings : [])
+  .filter((h) => h.depth === 2 || h.depth === 3)
+  .map((h) => {
+    const isH2 = h.depth === 2;
+    return {
+      slug: h.slug,
+      text: h.text.replace(/^[一二三四五六七八九十]+、/, ''),
+      marker: isH2 ? (ROMAN[h2Counter++] ?? `${h2Counter}.`) : '·',
+      isH2,
+    };
+  });
 ---
 
 <BaseLayout title={post.data.title} description={post.data.description} ogType="article" postId={post.id} draft={post.data.draft}>
+  {tocItems.length > 1 && <RailToc slot="rail" items={tocItems} />}
   <article class="monograph-article" id="article-top">
     <div class="article-opening">
-      {SITE_CONFIG.features.toc && <RomanToc headings={headings} />}
-      {prelude && <PreludeMotif seedKey={seedKey} precomputed={prelude} />}
-
       <header class="article-header">
         <div class="opus-kicker font-mono">
           {post.data.draft && <span class="draft-badge">草稿 · 仅本地预览</span>}
-          OP. {opusStr}{prelude && ` · ${prelude.intervalLatin} · ${prelude.intervalRatio}`}
+          OP. {opusStr}
         </div>
         <h1 class="article-title">{post.data.title}</h1>
         {post.data.description && <p class="article-subtitle">{post.data.description}</p>}
@@ -78,6 +87,9 @@ let h2Counter = 0;
           )}
         </div>
       </header>
+
+      {prelude && <PreludeMotif seedKey={seedKey} precomputed={prelude} />}
+      {SITE_CONFIG.features.toc && <RomanToc headings={headings} />}
     </div>
 
     <ExtensionSlot name="before-article" />
@@ -124,18 +136,14 @@ let h2Counter = 0;
           <button type="button" id="close-ftoc-btn" aria-label="关闭目录">×</button>
         </div>
         <ol class="ftoc-list">
-          {tocItems.map((h) => {
-            const isH2 = h.depth === 2;
-            const marker = isH2 ? (ROMAN[h2Counter++] ?? `${h2Counter}.`) : '·';
-            return (
-              <li class:list={[{ 'sub-item': !isH2 }]}>
-                <a href={`#${h.slug}`} data-ftoc-link={h.slug}>
-                  <span class="ftoc-num font-mono">{marker}</span>
-                  <span class="ftoc-txt">{h.text.replace(/^[一二三四五六七八九十]+、/, '')}</span>
-                </a>
-              </li>
-            );
-          })}
+          {tocItems.map((item) => (
+            <li class:list={[{ 'sub-item': !item.isH2 }]}>
+              <a href={`#${item.slug}`} data-ftoc-link={item.slug}>
+                <span class="ftoc-num font-mono">{item.marker}</span>
+                <span class="ftoc-txt">{item.text}</span>
+              </a>
+            </li>
+          ))}
         </ol>
       </div>
     )}
@@ -221,6 +229,26 @@ let h2Counter = 0;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
+    const railToc = document.getElementById('rail-toc');
+    const railLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+    let railActive = '';
+
+    function markRail(slug: string) {
+      if (slug === railActive) return;
+      railActive = slug;
+      for (const link of railLinks) {
+        if (link.dataset.tocLink !== slug) {
+          link.removeAttribute('aria-current');
+          continue;
+        }
+        link.setAttribute('aria-current', 'location');
+        if (railToc) {
+          const offset = link.getBoundingClientRect().top - railToc.getBoundingClientRect().top;
+          railToc.scrollTop += offset - railToc.clientHeight / 2;
+        }
+      }
+    }
+
     const headingEls = tocLinks
       .map((a) => document.getElementById(a.dataset.ftocLink || ''))
       .filter((el): el is HTMLElement => Boolean(el));
@@ -246,6 +274,7 @@ let h2Counter = 0;
         tocLinks.forEach((a) => {
           a.classList.toggle('active', a.dataset.ftocLink === activeSlug);
         });
+        markRail(activeSlug);
       }
     }
 
@@ -510,14 +539,15 @@ let h2Counter = 0;
     white-space: nowrap;
   }
 
+  @media (min-width: 881px) and (min-height: 640px) {
+    .article-opening :global(.roman-toc),
+    #toggle-ftoc-btn,
+    .dock-sep {
+      display: none;
+    }
+  }
+
   @media (max-width: 640px) {
-    .article-opening {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .article-opening :global(.roman-toc) {
-      order: 1;
-    }
     .article-header {
       margin-bottom: 1rem;
     }

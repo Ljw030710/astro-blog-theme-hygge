@@ -3,6 +3,7 @@ import { getReadablePosts, postSeed, showPostMotif } from '../lib/posts';
 import { sitePath } from '../lib/paths';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PreludeMotif from '../components/PreludeMotif.astro';
+import MotifThumb from '../components/MotifThumb.astro';
 import { SITE_CONFIG } from '../config/site.config';
 import { generatePrelude } from '../lib/motifs';
 import { getReadingStats, formatSlashDate } from '../lib/readingStats';
@@ -19,7 +20,7 @@ const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
     {SITE_CONFIG.description && <p class="hero-sub">{SITE_CONFIG.description}</p>}
 
     {SITE_CONFIG.features.motifs && <div class="hero-prelude">
-      <PreludeMotif seedKey="iolzyy-index-overture" family="chebyshev-fan" compact />
+      <PreludeMotif seedKey="iolzyy-index-overture" family="chebyshev-fan" compact caption={false} />
     </div>}
 
     {allTags.length > 0 && (
@@ -33,22 +34,19 @@ const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
   </header>
 
   <section class="post-feed" aria-label="最新文章">
-    {posts.map((post, index) => {
-      const motif = showPostMotif(post) ? generatePrelude(postSeed(post), post.data.motif?.prelude) : null;
-      const opusNum = String(post.data.opus ?? posts.length - index).padStart(2, '0');
+    {posts.map((post) => {
       const stats = getReadingStats(post.body);
+      const motif = showPostMotif(post) ? generatePrelude(postSeed(post), post.data.motif?.prelude) : null;
       return (
         <article class="post-card">
           <a href={sitePath(`/posts/${post.id}/`)} class="card-link">
-            <div class="card-meta-top font-mono">
-              <span class="opus-tag">
-                {post.data.draft && <span class="draft-badge">草稿</span>}
-                OP. {opusNum}{motif && ` · ${motif.intervalLatin} · ${motif.intervalRatio}`}
-              </span>
-              {motif && <span class="specimen-tag">{motif.code} · {motif.nameZh} · {motif.hexBadge}</span>}
+            <div class="card-text">
+              <h2 class="card-title">
+                {post.data.draft && <span class="draft-badge">草稿</span>}{post.data.title}
+              </h2>
+              {post.data.description && <p class="card-desc">{post.data.description}</p>}
             </div>
-            <h2 class="card-title">{post.data.title}</h2>
-            {post.data.description && <p class="card-desc">{post.data.description}</p>}
+            {motif && <div class="card-motif"><MotifThumb motif={motif} /></div>}
           </a>
           <div class="card-footer font-mono">
             <span>{formatSlashDate(post.data.pubDate)}</span>
@@ -58,8 +56,6 @@ const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
                 <span class="updated-chip">修订于 {formatSlashDate(post.data.updatedDate)}</span>
               </>
             )}
-            <span>·</span>
-            <span>{stats.wordsLabel}</span>
             <span>·</span>
             <span>约 {stats.minutes} 分钟</span>
             {post.data.tags.map((t) => (
@@ -133,23 +129,22 @@ const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
     border-bottom: none;
   }
   .card-link {
-    display: block;
-  }
-  .card-meta-top {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 0.75rem;
-    font-size: 0.68rem;
-    letter-spacing: 0.08em;
-    margin-bottom: 0.45rem;
-    flex-wrap: wrap;
+    gap: 2.25rem;
   }
-  .opus-tag {
-    color: var(--accent);
+  .card-text {
+    flex: 1;
+    min-width: 0;
   }
-  .specimen-tag {
-    color: var(--fg-faint);
+  .card-motif {
+    flex: 0 0 150px;
+    height: 58px;
+    opacity: 0.6;
+    transition: opacity 0.2s ease;
+  }
+  .card-link:hover .card-motif {
+    opacity: 1;
   }
   .card-title {
     margin: 0 0 0.5rem;
@@ -182,5 +177,17 @@ const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
   }
   .card-tag:hover {
     color: var(--accent);
+  }
+  @media (max-width: 640px) {
+    .card-link {
+      flex-direction: column-reverse;
+      align-items: stretch;
+      gap: 0.7rem;
+    }
+    .card-motif {
+      flex-basis: 36px;
+      width: 120px;
+      height: 36px;
+    }
   }
 </style>

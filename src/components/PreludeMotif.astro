@@ -5,10 +5,11 @@ interface Props {
   seedKey: string;
   family?: string;
   compact?: boolean;
+  caption?: boolean;
   precomputed?: MotifRenderResult;
 }
 
-const { seedKey, family, compact = false, precomputed } = Astro.props;
+const { seedKey, family, compact = false, caption = true, precomputed } = Astro.props;
 const motif = precomputed ?? generatePrelude(seedKey, family);
 
 const strokeColor = (tier: 'primary' | 'secondary' | 'tertiary') =>
@@ -53,11 +54,13 @@ const strokeColor = (tier: 'primary' | 'secondary' | 'tertiary') =>
       />
     ))}
   </svg>
-  <figcaption class="motif-caption font-mono">
-    <span class="motif-cap-left">PRELUDE · {motif.nameEn}</span>
-    <span class="motif-cap-mid">{motif.formula}</span>
-    <span class="motif-cap-right">{motif.intervalRatio} · {motif.hexBadge}</span>
-  </figcaption>
+  {caption && (
+    <figcaption class="motif-caption font-mono">
+      <span class="motif-cap-left">PRELUDE · {motif.nameEn}</span>
+      <span class="motif-cap-mid">{motif.formula}</span>
+      <span class="motif-cap-right">{motif.intervalRatio} · {motif.hexBadge}</span>
+    </figcaption>
+  )}
 </figure>
 
 <style>

@@ -1,0 +1,40 @@
+---
+import type { MotifRenderResult } from '../lib/motifs';
+
+interface Props {
+  motif: MotifRenderResult;
+}
+
+const { motif } = Astro.props;
+---
+
+<svg class="motif-thumb" viewBox={motif.viewBox} preserveAspectRatio="none" aria-hidden="true">
+  {motif.curves.map((c) => (
+    <path
+      d={c.d}
+      stroke={`var(--curve-${c.tier})`}
+      stroke-width={c.tier === 'primary' ? 1.1 : 0.7}
+      stroke-opacity={c.opacity ?? 0.85}
+      stroke-dasharray={c.dasharray}
+    />
+  ))}
+  {/* The thumbnail is stretched, so a round-capped zero-length stroke keeps the node circular. */}
+  {motif.nodes.filter((n) => n.accent).map((n) => (
+    <path d={`M${n.cx.toFixed(2)} ${n.cy.toFixed(2)}h0.01`} stroke="var(--node-accent)" stroke-width="4" />
+  ))}
+</svg>
+
+<style>
+  .motif-thumb {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .motif-thumb path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+</style>

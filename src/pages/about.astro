@@ -24,6 +24,15 @@ import { sitePath } from '../lib/paths';
         你可以在 <code>src/pages/about.astro</code> 中自由编辑这段自我介绍，并在 <code>src/config/site.config.ts</code> 中修改站点名称、签名与社交链接。
       </p>
 
+      {SITE_CONFIG.features.motifs && (
+        <>
+          <h2>关于文中的曲线</h2>
+          <p>
+            每篇文章的篇头和篇尾都有一幅由数学函数生成的曲线，图形由文章自己的种子决定，同一篇文章每次看到的都一样。全部曲线收在<a href={sitePath('/motifs')}>函数图鉴</a>里，可以换个种子试试。
+          </p>
+        </>
+      )}
+
       <h2>联系与订阅</h2>
       <ul>
         <li>

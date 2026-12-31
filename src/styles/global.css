@@ -17,6 +17,7 @@ body {
   color: var(--fg);
   font-family: "Charter", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", Georgia, ui-serif, serif;
   line-height: 1.82;
+  text-autospace: normal;
   transition: background-color 0.22s ease, color 0.22s ease;
   --reading-scale: 1;
 }
@@ -37,6 +38,15 @@ body {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+h1, h2, h3 {
+  font-family: "Hygge Title", "Charter", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", Georgia, ui-serif, serif;
+  text-wrap: balance;
+}
+
+pre, code, input {
+  text-autospace: no-autospace;
 }
 
 /* App Shell: Minimal Left Rail + Focused Editorial Column (inspired by Reference Typst & Astro Pure) */
@@ -119,7 +129,6 @@ main {
 
 .prose p {
   margin: 1.25em 0;
-  text-align: justify;
 }
 
 .prose h2 {

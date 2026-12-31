@@ -4,7 +4,6 @@ import ExtensionSlot from './ExtensionSlot.astro';
 import { base, sitePath } from '../lib/paths';
 
 const pathname = base === '/' ? Astro.url.pathname : Astro.url.pathname.slice(base.length) || '/';
-const nav = SITE_CONFIG.nav.filter(item => SITE_CONFIG.features.motifs || item.href !== '/motifs');
 const isActive = (href: string) =>
   href === '/' ? pathname === '/' || pathname.startsWith('/posts') : pathname.startsWith(href);
 ---
@@ -16,11 +15,10 @@ const isActive = (href: string) =>
         <span class="monogram">{SITE_CONFIG.title.slice(0, 1).toLowerCase()}<span class="prime">′</span></span>
         <span class="brand-name font-mono">{SITE_CONFIG.title}</span>
       </a>
-      <div class="series-tag font-mono">SERIES · 01</div>
     </div>
 
     <nav class="rail-nav font-sans" aria-label="主导航">
-      {nav.map((item) => (
+      {SITE_CONFIG.nav.map((item) => (
         <a
           href={sitePath(item.href)}
           class:list={['nav-link', { active: isActive(item.href) }]}
@@ -31,6 +29,8 @@ const isActive = (href: string) =>
         </a>
       ))}
     </nav>
+
+    <slot name="rail" />
 
     <div class="rail-footer font-sans">
       {SITE_CONFIG.features.search && (
@@ -80,9 +80,8 @@ const isActive = (href: string) =>
     top: 2.5rem;
     display: flex;
     flex-direction: column;
-    min-height: calc(100vh - 5.5rem);
-    justify-content: space-between;
-    gap: 2rem;
+    height: calc(100vh - 5.5rem);
+    gap: 1.75rem;
   }
   .brand-block {
     padding-bottom: 1.1rem;
@@ -109,17 +108,10 @@ const isActive = (href: string) =>
     letter-spacing: 0.16em;
     color: var(--fg-muted);
   }
-  .series-tag {
-    margin-top: 0.85rem;
-    font-size: 0.63rem;
-    letter-spacing: 0.18em;
-    color: var(--fg-faint);
-  }
   .rail-nav {
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
-    margin: auto 0;
   }
   .nav-link {
     display: inline-flex;
@@ -151,6 +143,7 @@ const isActive = (href: string) =>
     display: flex;
     flex-direction: column;
     gap: 0.85rem;
+    margin-top: auto;
     padding-top: 1rem;
     border-top: 1px solid var(--border);
   }
@@ -228,10 +221,16 @@ const isActive = (href: string) =>
     color: var(--fg);
   }
 
+  @media (max-height: 520px) {
+    .rail-sticky {
+      position: static;
+      height: auto;
+    }
+  }
   @media (max-width: 880px) {
     .rail-sticky {
       position: static;
-      min-height: auto;
+      height: auto;
       gap: 1rem;
       padding-bottom: 1rem;
       border-bottom: 1px solid var(--border);

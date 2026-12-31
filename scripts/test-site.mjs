@@ -69,6 +69,8 @@ npm run test -- --flag=阻尼谐振波
   const card = fs.readFileSync(output('og/posts/waves.png'));
   assert.equal(card.toString('ascii', 1, 4), 'PNG');
   assert.deepEqual([card.readUInt32BE(16), card.readUInt32BE(20)], [1200, 630]);
+  assert.ok(page.includes('href="/blog/fonts/title.woff2"'));
+  assert.equal(fs.readFileSync(output('fonts/title.woff2')).toString('ascii', 0, 4), 'wOF2');
   const gallery = read('motifs/index.html');
   assert.ok(gallery.includes('id="copy-motif-config"'));
   for (const code of ['P-03', 'C-05']) {

@@ -1,0 +1,83 @@
+---
+interface Props {
+  items: { slug: string; text: string; marker: string; isH2: boolean }[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav class="rail-toc font-sans" id="rail-toc" aria-label="本文目录">
+  <div class="rail-toc-label font-mono">本文目录</div>
+  <ol>
+    {items.map((item) => (
+      <li class:list={[{ 'sub-item': !item.isH2 }]}>
+        <a href={`#${item.slug}`} data-toc-link={item.slug}>
+          <span class="rail-toc-num font-mono">{item.marker}</span>
+          <span class="rail-toc-text">{item.text}</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  .rail-toc {
+    display: none;
+  }
+  @media (min-width: 881px) and (min-height: 640px) {
+    .rail-toc {
+      display: block;
+      flex: 0 1 auto;
+      min-height: 0;
+      margin-bottom: auto;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+  }
+  .rail-toc-label {
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    color: var(--fg-faint);
+    margin-bottom: 0.5rem;
+  }
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .sub-item {
+    padding-left: 0.85rem;
+  }
+  a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding: 0.2rem 0;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--fg-faint);
+    transition: color 0.15s ease;
+  }
+  a:hover {
+    color: var(--fg);
+  }
+  a[aria-current] {
+    color: var(--accent);
+  }
+  .rail-toc-num {
+    flex-shrink: 0;
+    min-width: 1.85rem;
+    font-size: 0.7rem;
+    font-style: italic;
+  }
+  .sub-item .rail-toc-num {
+    min-width: 0.6rem;
+  }
+  .rail-toc-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+</style>

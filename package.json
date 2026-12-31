@@ -44,6 +44,7 @@
     "astro": "^5.5.0",
     "katex": "^0.16.21",
     "rehype-katex": "^7.0.1",
-    "remark-math": "^6.0.0"
+    "remark-math": "^6.0.0",
+    "subset-font": "^2.10.0"
   }
 }

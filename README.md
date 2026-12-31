@@ -22,10 +22,12 @@
 下面是作者个人博客的线上示例，功能可能与模板当前版本不同。
 
 - **博客首页真实示例**：**https://ljw030710.github.io/**
-- **长文阅读排印示例（双栏目录 / 代码高亮 / 图片点击放大灯箱）**：**https://ljw030710.github.io/posts/llama-factory-qwen2-vl/**
+- **长文阅读排印示例（侧栏目录 / 代码高亮 / 图片点击放大灯箱）**：**https://ljw030710.github.io/posts/llama-factory-qwen2-vl/**
 - **15 组确定性数学函数族实时交互图鉴**：**https://ljw030710.github.io/motifs/**
 
 ### 视觉界面预览（Screenshots）
+
+![首页预览：每张文章卡片带有该文的篇头曲线](./docs/screenshots/preview-home.png)
 
 | 宣纸书卷（Paper · 默认浅色主题） | 墨石暗夜（Obsidian · 深色主题） |
 | :---: | :---: |
@@ -33,7 +35,7 @@
 
 ### 复制一组图案到文章里
 
-打开本地预览的 `/motifs/`，输入种子或点「随机种子」。在 8 款篇头曲线和 7 款篇尾印章中各选一款，点「复制文章配置」。例如选择 P-03 和 C-05 后，得到：
+打开本地预览的 `/motifs/`（入口在「关于」页，想放进主导航可在 `site.config.ts` 的 `nav` 中添加），输入种子或点「随机种子」。在 8 款篇头曲线和 7 款篇尾印章中各选一款，点「复制文章配置」。例如选择 P-03 和 C-05 后，得到：
 
 ```yaml
 motif:
@@ -60,7 +62,7 @@ motif:
 
 - **Dual Editorial Palettes**: Warm archival *Xuan-Paper* light mode (`#faf8f4`) & deep *Obsidian* dark mode (`#0c0e11`) with zero-flash theme switching.
 - **Deterministic Generative SVG Motifs**: Powered by a 31-bit Park-Miller Lehmer PRNG, every post automatically receives a unique, zero-JS inline `<svg>` mathematical prelude headpiece (8 families: Chebyshev Fan, Gaussian Wave Packet, Recamán Slurs, 3D Ruled Helicoid, Rankine Dipole Flow, etc.) and coda medallion (7 families: Torus Knot, Fermat Phyllotaxis Spiral, Polar Rose, etc.), plus a live `/motifs` picker that copies the exact seed and both family IDs as YAML.
-- **100% Self-Hosted & Zero External CDN**: Native **KaTeX** math (`remark-math` + `rehype-katex` with locally bundled `.woff2` fonts), **MDX Islands**, **Shiki** dual-theme syntax highlighting with one-click copy, native image zoom **Lightbox**, on-demand full-text **Search** (`/` or `Ctrl/Cmd+K`), Roman-numeral TOC + floating ScrollSpy section capsule, **RSS**, **Sitemap**, and a **GitHub Pages workflow**.
+- **100% Self-Hosted & Zero External CDN**: Native **KaTeX** math (`remark-math` + `rehype-katex` with locally bundled `.woff2` fonts), **MDX Islands**, **Shiki** dual-theme syntax highlighting with one-click copy, native image zoom **Lightbox**, on-demand full-text **Search** (`/` or `Ctrl/Cmd+K`), Roman-numeral TOC with ScrollSpy (sidebar on wide screens, collapsible with a floating section capsule on mobile), self-hosted subset title typeface, **RSS**, **Sitemap**, and a **GitHub Pages workflow**.
 - **Live Example Site**: **https://ljw030710.github.io/**
 
 ---
@@ -79,9 +81,11 @@ motif:
 ## 二、核心功能一览
 
 - **数学插画**：使用 31-bit Park-Miller PRNG 生成 SVG。默认按文章 ID 取种子，显式配置种子和图形族后，重命名文章也可保留图案。
-- **长文阅读**：桌面双栏目录，手机上可在标题下方展开。超宽公式、表格、代码块独立横向滚动。支持右下角章节跳转、字号调整、专注模式、代码复制和图片放大。
+- **首页**：每张文章卡片带有该文的篇头曲线缩略图，与文章页的图案一致。
+- **长文阅读**：宽屏时目录在左侧栏，跟随滚动并高亮当前章节，手机上可在标题下方展开。超宽公式、表格、代码块独立横向滚动。窄屏支持右下角章节跳转，另有字号调整、专注模式、代码复制和图片放大。
 - **全文检索**：首次打开搜索时加载本站静态索引。按 `/`、`Cmd+K` 或 `Ctrl+K` 查找已发布文章的标题、摘要、标签、正文、代码和公式源文。结果显示匹配片段。不会执行或索引 MDX 组件逻辑。
 - **分享与订阅**：构建时输出 RSS、Sitemap、站点分享图及每篇公开文章的 1200 × 630 PNG 分享图。图中复用文章标题与篇头曲线。中文字体随构建工具安装，无须额外配置在线字体服务。
+- **中文排版**：标题使用站酷小薇，构建时只打包标题用到的字，无须手动维护。正文左对齐，支持的浏览器会自动留出中英文间距。
 - **静态资源**：示例配图、KaTeX 字体与样式随页面一同构建。自选的外链资源仍需网络访问。
 - **功能开关**：在 `src/config/site.config.ts` 的 `features` 中单独开关插画、目录、首字下沉、阅读控件、搜索、代码复制和图片放大。
 

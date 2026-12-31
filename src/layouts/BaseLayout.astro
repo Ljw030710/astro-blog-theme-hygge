@@ -18,6 +18,9 @@ const { title, description = SITE_CONFIG.description, ogType = 'website', postId
 const pageTitle = title ? `${title} · ${SITE_CONFIG.title}` : `${SITE_CONFIG.title} — ${SITE_CONFIG.subtitle}`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? SITE_CONFIG.siteUrl).toString();
 const card = postId && !draft ? `/og/posts/${postId}.png` : '/og/site.png';
+const titleFont = sitePath('/fonts/title.woff2');
+// The full weight range stops browsers from synthesizing bold for this single-weight face.
+const titleFontFace = `@font-face{font-family:"Hygge Title";src:url("${titleFont}") format("woff2");font-weight:100 900;font-display:swap}`;
 const ogImageURL = new URL(sitePath(card), Astro.site ?? SITE_CONFIG.siteUrl).href;
 ---
 
@@ -32,6 +35,8 @@ const ogImageURL = new URL(sitePath(card), Astro.site ?? SITE_CONFIG.siteUrl).hr
     {draft && <meta name="robots" content="noindex,nofollow" />}
     <link rel="icon" type="image/svg+xml" href={sitePath('/favicon.svg')} />
     <link rel="canonical" href={canonicalURL} />
+    <link rel="preload" href={titleFont} as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={titleFontFace}></style>
     <link
       rel="alternate"
       type="application/rss+xml"
@@ -69,7 +74,7 @@ const ogImageURL = new URL(sitePath(card), Astro.site ?? SITE_CONFIG.siteUrl).hr
   <body data-code-copy={SITE_CONFIG.features.codeCopy ? 'enabled' : undefined}>
     <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
     <div class="app-shell">
-      <LeftRail />
+      <LeftRail><slot name="rail" slot="rail" /></LeftRail>
       <main class="main-column">
         <slot />
       </main>
