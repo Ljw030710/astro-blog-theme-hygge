@@ -62,7 +62,7 @@ motif:
 
 - **Dual Editorial Palettes**: Warm archival *Xuan-Paper* light mode (`#faf8f4`) & deep *Obsidian* dark mode (`#0c0e11`) with zero-flash theme switching.
 - **Deterministic Generative SVG Motifs**: Powered by a 31-bit Park-Miller Lehmer PRNG, every post automatically receives a unique, zero-JS inline `<svg>` mathematical prelude headpiece (8 families: Chebyshev Fan, Gaussian Wave Packet, Recamán Slurs, 3D Ruled Helicoid, Rankine Dipole Flow, etc.) and coda medallion (7 families: Torus Knot, Fermat Phyllotaxis Spiral, Polar Rose, etc.), plus a live `/motifs` picker that copies the exact seed and both family IDs as YAML.
-- **100% Self-Hosted & Zero External CDN**: Native **KaTeX** math (`remark-math` + `rehype-katex` with locally bundled `.woff2` fonts), **MDX Islands**, **Shiki** dual-theme syntax highlighting with one-click copy, native image zoom **Lightbox**, on-demand full-text **Search** (`/` or `Ctrl/Cmd+K`), Roman-numeral TOC with ScrollSpy (sidebar on wide screens, collapsible with a floating section capsule on mobile), self-hosted subset title typeface, **RSS**, **Sitemap**, and a **GitHub Pages workflow**.
+- **100% Self-Hosted & Zero External CDN**: Native **KaTeX** math (`remark-math` + `rehype-katex` with locally bundled `.woff2` fonts), **MDX Islands**, **Shiki** dual-theme syntax highlighting with one-click copy, native image zoom **Lightbox**, on-demand full-text **Search** (`/` or `Ctrl/Cmd+K`, multiple keywords, `#tag` filters, arrow-key navigation), Roman-numeral TOC with ScrollSpy (sidebar on wide screens, collapsible with a floating section capsule on mobile), self-hosted subset title typeface, remembered font size, print styles, configurable time zone, **RSS**, **Sitemap**, and a **GitHub Pages workflow**.
 - **Live Example Site**: **https://ljw030710.github.io/**
 
 ---
@@ -82,8 +82,8 @@ motif:
 
 - **数学插画**：使用 31-bit Park-Miller PRNG 生成 SVG。默认按文章 ID 取种子，显式配置种子和图形族后，重命名文章也可保留图案。
 - **首页**：每张文章卡片带有该文的篇头曲线缩略图，与文章页的图案一致。
-- **长文阅读**：宽屏时目录在左侧栏，跟随滚动并高亮当前章节，手机上可在标题下方展开。超宽公式、表格、代码块独立横向滚动。窄屏支持右下角章节跳转，另有字号调整、专注模式、代码复制和图片放大。
-- **全文检索**：首次打开搜索时加载本站静态索引。按 `/`、`Cmd+K` 或 `Ctrl+K` 查找已发布文章的标题、摘要、标签、正文、代码和公式源文。结果显示匹配片段。不会执行或索引 MDX 组件逻辑。
+- **长文阅读**：宽屏时目录在左侧栏，跟随滚动并高亮当前章节，手机上可在标题下方展开。超宽公式、表格、代码块独立横向滚动。窄屏支持右下角章节跳转，另有专注模式、代码复制和图片放大。调整后的字号会自动记住，文章也可以直接打印。
+- **全文检索**：首次打开搜索时加载本站静态索引。按 `/`、`Cmd+K` 或 `Ctrl+K` 查找已发布文章的标题、摘要、标签、正文、代码和公式源文。多个关键词用空格隔开，输入 `#标签` 只搜标签，用 `↑` `↓` 选择，回车打开。不会执行或索引 MDX 组件逻辑。
 - **分享与订阅**：构建时输出 RSS、Sitemap、站点分享图及每篇公开文章的 1200 × 630 PNG 分享图。图中复用文章标题与篇头曲线。中文字体随构建工具安装，无须额外配置在线字体服务。
 - **中文排版**：标题使用站酷小薇，构建时只打包标题用到的字，无须手动维护。正文左对齐，支持的浏览器会自动留出中英文间距。
 - **静态资源**：示例配图、KaTeX 字体与样式随页面一同构建。自选的外链资源仍需网络访问。
@@ -142,6 +142,7 @@ export const SITE_CONFIG = {
   subtitle: 'Notes, essays, and quiet explorations.',
   description: 'Notes, essays, and quiet explorations.',
   author: 'Your Name',
+  timezone: 'Asia/Shanghai',                     // 文章日期与归档年份使用的时区
   siteUrl: 'https://your-username.github.io',    // 仅域名，发布前务必替换占位符
   base: '/',                                     // 项目站点示例：'/blog'
   githubUrl: 'https://github.com/your-username',
@@ -157,13 +158,15 @@ export const SITE_CONFIG = {
 
 导航和 Markdown 站内链接仍写 `/motifs`、`/images/...` 等根路径，模板会添加前缀。自己写的 Astro 组件可用 `sitePath()`（见 `src/lib/paths.ts`）。修改后重启开发服务器。分享图的绝对地址、RSS 和 Sitemap 均使用上表配置。
 
+`timezone` 填 [IANA 时区名](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)，如 `America/New_York`。只写日期的 `2026-12-25` 按 UTC 零点计算，在美洲时区会显示为前一天，请写成带时区的完整时间，如 `2026-12-25T10:00:00-05:00`。
+
 ### 2. 文章 Frontmatter 属性表（`src/content/blog/*.md`）
 
 ```yaml
 ---
 title: "文章标题"
 description: "显示在首页列表与分享卡片中的一句话摘要"
-pubDate: 2026-12-23T10:00:00+08:00
+pubDate: 2026-12-23T10:00:00+08:00  # npm run new 会按电脑的本地时区填写
 updatedDate: 2026-12-25      # 可选：修订旧文时填写，页面会低调标注“修订于 YYYY/MM/DD”
 tags: ["随笔", "算法"]        # 可选：标签数组，自动生成 /tags/xxx 聚合页
 draft: false                 # 可选：改为 true 后仅开发模式显示，生产构建排除
