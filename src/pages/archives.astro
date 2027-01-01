@@ -1,13 +1,14 @@
 ---
 import { getReadablePosts } from '../lib/posts';
 import { sitePath } from '../lib/paths';
+import { formatMonthDay, getPostYear } from '../lib/readingStats';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const posts = await getReadablePosts();
 
 const byYear = new Map<number, typeof posts>();
 for (const p of posts) {
-  const y = p.data.pubDate.getFullYear();
+  const y = getPostYear(p.data.pubDate);
   byYear.set(y, [...(byYear.get(y) ?? []), p]);
 }
 
@@ -17,9 +18,6 @@ for (const p of posts) {
     tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
   }
 }
-
-const fmtShort = (d: Date) =>
-  `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 ---
 
 <BaseLayout title="归档与标签">
@@ -43,7 +41,7 @@ const fmtShort = (d: Date) =>
       <ul class="archive-list">
         {items.map((post) => (
           <li>
-            <span class="archive-date font-mono">{fmtShort(post.data.pubDate)}</span>
+            <span class="archive-date font-mono">{formatMonthDay(post.data.pubDate)}</span>
             <a href={sitePath(`/posts/${post.id}/`)} class="archive-title">
               {post.data.draft && <span class="draft-badge">草稿</span>}{post.data.title}
             </a>

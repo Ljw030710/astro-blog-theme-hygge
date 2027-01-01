@@ -43,7 +43,7 @@ const { items } = Astro.props;
   ol {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: 0 0 0.35rem;
   }
   .sub-item {
     padding-left: 0.85rem;
@@ -60,6 +60,9 @@ const { items } = Astro.props;
   }
   a:hover {
     color: var(--fg);
+  }
+  a:focus-visible {
+    outline-offset: -2px;
   }
   a[aria-current] {
     color: var(--accent);

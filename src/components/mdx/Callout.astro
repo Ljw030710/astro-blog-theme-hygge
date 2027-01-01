@@ -16,18 +16,22 @@ const labels = { note: 'NOTE', tip: 'TIP', warn: 'CAUTION' };
 </aside>
 
 <style>
+  .callout-note { --callout-color: var(--callout-note); }
+  .callout-tip { --callout-color: var(--callout-tip); }
+  .callout-warn { --callout-color: var(--callout-warn); }
+
   .mdx-callout {
     margin: 1.5rem 0;
     padding: 0.9rem 1.15rem;
     border-radius: 6px;
     border: 1px solid var(--border-strong);
-    border-left: 3px solid var(--accent);
+    border-left: 3px solid var(--callout-color);
     background: var(--bg-elevated);
   }
   .callout-head {
     font-size: 0.72rem;
     letter-spacing: 0.08em;
-    color: var(--accent);
+    color: var(--callout-color);
     margin-bottom: 0.35rem;
   }
   .callout-body :global(p) {

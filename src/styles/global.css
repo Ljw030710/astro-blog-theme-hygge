@@ -6,6 +6,7 @@
 
 html {
   font-size: 16px;
+  --reading-scale: 1;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -19,7 +20,6 @@ body {
   line-height: 1.82;
   text-autospace: normal;
   transition: background-color 0.22s ease, color 0.22s ease;
-  --reading-scale: 1;
 }
 
 ::selection {
@@ -38,6 +38,26 @@ body {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 60;
+  transform: translateY(-160%);
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  background: var(--bg-elevated);
+  color: var(--fg);
+}
+.skip-link:focus {
+  transform: none;
 }
 
 h1, h2, h3 {
@@ -60,12 +80,14 @@ pre, code, input {
   justify-content: center;
 }
 
-body.focus-mode .left-rail {
-  opacity: 0.12;
-  pointer-events: auto;
+.left-rail {
   transition: opacity 0.25s ease;
 }
-body.focus-mode .left-rail:hover {
+body.focus-mode .left-rail {
+  opacity: 0.12;
+}
+body.focus-mode .left-rail:hover,
+body.focus-mode .left-rail:focus-within {
   opacity: 1;
 }
 
@@ -111,12 +133,53 @@ main {
   padding-block: .35em;
 }
 
+/* A short opening paragraph may end above the bottom of its drop cap. */
+.prose :is(h2, h3, h4, blockquote, pre, .code-block-wrap, .mdx-callout, hr, table) {
+  clear: both;
+}
+
 .prose table {
   display: block;
   max-width: 100%;
   overflow-x: auto;
+  overflow-wrap: normal;
+  border-collapse: collapse;
+  margin: 1.5em 0;
+  font-size: 0.92em;
+  line-height: 1.6;
 }
 
+.prose thead {
+  background: var(--bg-elevated);
+  border-block: 1px solid var(--border-strong);
+}
+
+.prose th, .prose td {
+  min-width: 6.5em;
+  padding: 0.55em 1em;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.prose th {
+  font-weight: 600;
+}
+.prose th:not([align]) {
+  text-align: start;
+}
+.prose tbody tr:hover {
+  background: var(--bg-elevated);
+}
+
+.prose hr {
+  margin: 2.4em auto;
+  width: 32%;
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+}
+
+.prose.drop-cap > p:first-of-type {
+  display: flow-root;
+}
 .prose.drop-cap > p:first-of-type::first-letter {
   float: left;
   font-size: 2.95em;
@@ -129,6 +192,10 @@ main {
 
 .prose p {
   margin: 1.25em 0;
+}
+
+.prose h2, .prose h3, .prose h4 {
+  scroll-margin-top: 2rem;
 }
 
 .prose h2 {
@@ -145,6 +212,13 @@ main {
   font-weight: 600;
   margin: 1.85em 0 0.65em;
   color: var(--fg);
+}
+
+.prose h4 {
+  font-size: 1em;
+  font-weight: 600;
+  margin: 1.6em 0 0.5em;
+  letter-spacing: 0.02em;
 }
 
 .prose a {
@@ -178,7 +252,6 @@ main {
 }
 
 .prose pre {
-  position: relative;
   margin: 1.5em 0;
   padding: 1.05rem 1.15rem;
   border-radius: 6px;
@@ -221,6 +294,15 @@ main {
   border-radius: 0 6px 6px 0;
 }
 
+.code-block-wrap {
+  position: relative;
+  margin: 1.5em 0;
+}
+
+.prose .code-block-wrap > pre {
+  margin: 0;
+}
+
 .code-copy-btn {
   position: absolute;
   top: 0.55rem;
@@ -237,14 +319,15 @@ main {
   transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.prose pre:hover .code-copy-btn,
+.code-block-wrap:hover .code-copy-btn,
+.code-block-wrap:focus-within .code-copy-btn,
 .code-copy-btn:focus-visible {
   opacity: 1;
 }
 
 @media (hover: none) {
   .code-copy-btn { opacity: 1; }
-  body[data-code-copy] .prose pre { padding-top: 2.6rem; }
+  .prose .code-block-wrap > pre { padding-top: 2.6rem; }
 }
 
 .code-copy-btn:hover {
@@ -258,4 +341,67 @@ main {
   width: 100%;
   height: auto;
   overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media print {
+  :root[data-theme] {
+    color-scheme: light;
+    --bg: white;
+    --bg-elevated: white;
+    --bg-subtle: white;
+    --fg: black;
+    --fg-muted: #333;
+    --fg-faint: #555;
+    --accent: #333;
+    --callout-note: #333;
+    --callout-tip: #333;
+    --callout-warn: #333;
+    --border: #ccc;
+    --border-strong: #999;
+  }
+  .skip-link, .left-rail, .reading-progress, .meta-controls, .roman-toc,
+  .floating-dock, .code-copy-btn, .article-footer, dialog, dialog::backdrop {
+    display: none !important;
+  }
+  .app-shell {
+    display: block;
+    max-width: none;
+    padding: 0;
+  }
+  .prose {
+    font-size: 11pt;
+  }
+  .prose :is(h2, h3, h4) {
+    break-after: avoid;
+  }
+  .prose table {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+  }
+  .prose th, .prose td {
+    min-width: 0;
+  }
+  .prose tr, .motif-frame, .prose img {
+    break-inside: avoid;
+  }
+  .prose pre {
+    overflow: visible !important;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  :root .prose pre, :root .prose .astro-code span {
+    color: black !important;
+    background: white !important;
+  }
 }

@@ -3,7 +3,7 @@ import { render } from 'astro:content';
 import { SITE_CONFIG } from '../config/site.config';
 import { sitePath } from '../lib/paths';
 import { getPublishedPosts } from '../lib/posts';
-import { formatSlashDate } from '../lib/readingStats';
+import { formatIsoDate } from '../lib/readingStats';
 import type { SearchEntry } from '../lib/searchText';
 
 export const GET: APIRoute = async () => {
@@ -18,7 +18,7 @@ export const GET: APIRoute = async () => {
       title: post.data.title,
       description: post.data.description ?? '',
       tags: post.data.tags,
-      date: formatSlashDate(post.data.pubDate).replaceAll('/', '-'),
+      date: formatIsoDate(post.data.pubDate),
       url: sitePath(`/posts/${post.id}/`),
       body,
     });

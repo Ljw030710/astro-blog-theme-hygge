@@ -22,6 +22,7 @@ export const SITE_CONFIG = {
   subtitle: 'Notes, essays, and quiet explorations.',
   description: 'Notes, essays, and quiet explorations.',
   author: 'Your Name',
+  timezone: 'Asia/Shanghai', // 文章日期与归档年份统一使用此时区
 
   // 2. 线上域名与个人主页（用于 RSS、Sitemap、Canonical 和分享图）
   siteUrl: 'https://your-username.github.io',

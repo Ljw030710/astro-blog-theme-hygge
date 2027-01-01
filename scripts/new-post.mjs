@@ -13,7 +13,16 @@ const slug = rawTitle
   .replace(/[^\p{L}\p{N}]+/gu, '-')
   .replace(/^-+|-+$/g, '') || `post-${Date.now()}`;
 
-const now = new Date().toISOString();
+function localTimestamp(date) {
+  const pad = value => String(value).padStart(2, '0');
+  const offset = -date.getTimezoneOffset();
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  const time = [date.getHours(), date.getMinutes(), date.getSeconds()].map(pad).join(':');
+  const zone = `${offset < 0 ? '-' : '+'}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
+  return `${day}T${time}${zone}`;
+}
+
+const now = localTimestamp(new Date());
 const target = path.resolve('src/content/blog', `${slug}.md`);
 
 if (fs.existsSync(target)) {

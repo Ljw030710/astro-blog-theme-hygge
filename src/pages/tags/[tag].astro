@@ -1,6 +1,7 @@
 ---
 import { getReadablePosts } from '../../lib/posts';
 import { sitePath } from '../../lib/paths';
+import { formatSlashDate } from '../../lib/readingStats';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
 export async function getStaticPaths() {
@@ -16,8 +17,6 @@ export async function getStaticPaths() {
 }
 
 const { tag, posts } = Astro.props;
-const fmtDate = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 ---
 
 <BaseLayout title={`#${tag}`}>
@@ -30,7 +29,7 @@ const fmtDate = (d: Date) =>
   <ul class="tag-post-list">
     {posts.map((p) => (
       <li>
-        <span class="font-mono date">{fmtDate(p.data.pubDate)}</span>
+        <span class="font-mono date">{formatSlashDate(p.data.pubDate)}</span>
         <a href={sitePath(`/posts/${p.id}/`)} class="title">
           {p.data.draft && <span class="draft-badge">草稿</span>}{p.data.title}
         </a>

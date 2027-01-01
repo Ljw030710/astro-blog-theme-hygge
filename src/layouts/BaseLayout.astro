@@ -5,6 +5,7 @@ import { SITE_CONFIG } from '../config/site.config';
 import LeftRail from '../components/LeftRail.astro';
 import SearchModal from '../components/SearchModal.astro';
 import { sitePath } from '../lib/paths';
+import { getTitleFontSpec } from '../lib/titleFont';
 
 interface Props {
   title?: string;
@@ -18,7 +19,9 @@ const { title, description = SITE_CONFIG.description, ogType = 'website', postId
 const pageTitle = title ? `${title} · ${SITE_CONFIG.title}` : `${SITE_CONFIG.title} — ${SITE_CONFIG.subtitle}`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? SITE_CONFIG.siteUrl).toString();
 const card = postId && !draft ? `/og/posts/${postId}.png` : '/og/site.png';
-const titleFont = sitePath('/fonts/title.woff2');
+const { hash } = await getTitleFontSpec();
+const titleFont = `${sitePath('/fonts/title.woff2')}?v=${hash}`;
+const validThemes = SITE_CONFIG.themes.map((theme) => theme.id);
 // The full weight range stops browsers from synthesizing bold for this single-weight face.
 const titleFontFace = `@font-face{font-family:"Hygge Title";src:url("${titleFont}") format("woff2");font-weight:100 900;font-display:swap}`;
 const ogImageURL = new URL(sitePath(card), Astro.site ?? SITE_CONFIG.siteUrl).href;
@@ -61,21 +64,26 @@ const ogImageURL = new URL(sitePath(card), Astro.site ?? SITE_CONFIG.siteUrl).hr
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
 
-    <script is:inline define:vars={{ defaultTheme: SITE_CONFIG.defaultTheme }}>
+    <script is:inline define:vars={{ defaultTheme: SITE_CONFIG.defaultTheme, validThemes }}>
       (function () {
         try {
-          let saved = localStorage.getItem('hygge-theme') || defaultTheme;
-          if (saved !== 'obsidian' && saved !== 'paper') saved = defaultTheme;
-          document.documentElement.setAttribute('data-theme', saved);
+          const root = document.documentElement;
+          const saved = localStorage.getItem('hygge-theme');
+          root.setAttribute('data-theme', validThemes.includes(saved) ? saved : defaultTheme);
+          const scale = Number(localStorage.getItem('hygge-reading-scale') || 1);
+          if (Number.isFinite(scale)) {
+            root.style.setProperty('--reading-scale', String(Math.max(0.86, Math.min(1.24, scale))));
+          }
         } catch (_) {}
       })();
     </script>
   </head>
   <body data-code-copy={SITE_CONFIG.features.codeCopy ? 'enabled' : undefined}>
+    <a href="#main-content" class="skip-link font-sans">跳至正文</a>
     <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
     <div class="app-shell">
       <LeftRail><slot name="rail" slot="rail" /></LeftRail>
-      <main class="main-column">
+      <main id="main-content" class="main-column" tabindex="-1">
         <slot />
       </main>
     </div>
@@ -97,16 +105,17 @@ const ogImageURL = new URL(sitePath(card), Astro.site ?? SITE_CONFIG.siteUrl).hr
       // Theme preset controller
       function syncThemeButtons(current: string) {
         document.querySelectorAll<HTMLButtonElement>('[data-set-theme]').forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.setTheme === current);
+          const selected = btn.dataset.setTheme === current;
+          btn.classList.toggle('active', selected);
+          btn.setAttribute('aria-pressed', String(selected));
         });
       }
 
-      const initTheme = document.documentElement.getAttribute('data-theme') || 'paper';
-      syncThemeButtons(initTheme);
+      syncThemeButtons(document.documentElement.dataset.theme!);
 
       document.querySelectorAll<HTMLButtonElement>('[data-set-theme]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const next = btn.dataset.setTheme || 'paper';
+          const next = btn.dataset.setTheme!;
           document.documentElement.setAttribute('data-theme', next);
           syncThemeButtons(next);
           try {
@@ -131,18 +140,25 @@ const ogImageURL = new URL(sitePath(card), Astro.site ?? SITE_CONFIG.siteUrl).hr
       );
 
       // One-click copy button for every code block
-      document.querySelectorAll('body[data-code-copy] .prose pre').forEach((pre) => {
-        if (pre.querySelector('.code-copy-btn')) return;
+      document.querySelectorAll<HTMLPreElement>('body[data-code-copy] .prose pre').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-block-wrap')) return;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrap';
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'code-copy-btn';
         btn.textContent = '复制';
+        let timer: number | undefined;
         btn.addEventListener('click', async () => {
-          const code = pre.querySelector('code')?.innerText ?? '';
-          btn.textContent = await copyText(code) ? '已复制 ✓' : '请手动复制';
-          setTimeout(() => (btn.textContent = '复制'), 1500);
+          const code = pre.querySelector('code') ?? pre;
+          const copied = await copyText(code.innerText);
+          if (!copied) window.getSelection()?.selectAllChildren(code);
+          btn.textContent = copied ? '已复制 ✓' : '请手动复制';
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => (btn.textContent = '复制'), 1500);
         });
-        pre.appendChild(btn);
+        pre.before(wrapper);
+        wrapper.append(pre, btn);
       });
 
       // Click-to-zoom Lightbox for article images
@@ -152,15 +168,25 @@ const ogImageURL = new URL(sitePath(card), Astro.site ?? SITE_CONFIG.siteUrl).hr
 
       if (lightbox && lbImg) {
         document.querySelectorAll<HTMLImageElement>('.prose img').forEach((img) => {
-          if (img.closest('a')) return;
+          if (img.closest('a, button')) return;
           img.classList.add('zoomable');
-          img.addEventListener('click', () => {
+          img.tabIndex = 0;
+          img.setAttribute('role', 'button');
+          img.setAttribute('aria-label', img.alt ? `放大图片，${img.alt}` : '放大图片');
+          img.setAttribute('aria-haspopup', 'dialog');
+          const openLightbox = () => {
             lbImg.src = img.src;
             lbImg.alt = img.alt || '';
             if (lbCap) {
               lbCap.textContent = img.alt ? `${img.alt} · 点击任意处或按 ESC 关闭` : '点击任意处或按 ESC 关闭';
             }
             lightbox.showModal();
+          };
+          img.addEventListener('click', openLightbox);
+          img.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            if (!event.repeat) openLightbox();
           });
         });
         lightbox.addEventListener('click', () => lightbox.close());
@@ -209,7 +235,7 @@ const ogImageURL = new URL(sitePath(card), Astro.site ?? SITE_CONFIG.siteUrl).hr
         border-radius: 6px;
         border: 1px solid rgba(255, 255, 255, 0.16);
         box-shadow: 0 24px 72px rgba(0, 0, 0, 0.55);
-        background: #fff;
+        background: var(--bg-elevated);
       }
       #lightbox-caption {
         font-size: 0.73rem;

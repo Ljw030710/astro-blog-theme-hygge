@@ -51,3 +51,48 @@ export interface SearchEntry {
   url: string;
   body: string;
 }
+
+/** Each word must match, possibly in a different field. A leading # restricts it to tags. */
+export function searchEntries(entries: SearchEntry[], query: string) {
+  const terms = [...new Set(query.toLowerCase().split(/\s+/))].filter(t => t && t !== '#');
+  const matches = [];
+  for (const entry of entries) {
+    const title = entry.title.toLowerCase();
+    const tags = entry.tags.map(tag => tag.toLowerCase());
+    const description = entry.description.toLowerCase();
+    const body = terms.length ? entry.body.toLowerCase() : '';
+    let score = 0;
+    let start = -1;
+    let length = 0;
+    for (const term of terms) {
+      const tagOnly = term.startsWith('#');
+      const word = tagOnly ? term.slice(1) : term;
+      const at = tagOnly ? -1 : body.indexOf(word);
+      const weight = !tagOnly && title.includes(word) ? 8
+        : tags.some(tag => tag.includes(word)) ? 4
+        : !tagOnly && description.includes(word) ? 2
+        : at >= 0 ? 1 : 0;
+      if (!weight) {
+        score = 0;
+        break;
+      }
+      score += weight;
+      // Prefer context for a term that would otherwise be missing from the card.
+      if (at >= 0 && (start < 0 || weight === 1)) {
+        start = at;
+        length = word.length;
+      }
+    }
+    if (terms.length && !score) continue;
+    let snippet = entry.description || entry.body.slice(0, 120);
+    if (start >= 0) {
+      const from = Math.max(0, start - 24);
+      const to = start + length + 72;
+      snippet = (from ? '…' : '') + entry.body.slice(from, to) + (to < entry.body.length ? '…' : '');
+    }
+    matches.push({ entry, score, snippet });
+  }
+  // The published index already has newest-first order, including times within a day.
+  matches.sort((a, b) => b.score - a.score);
+  return { terms, matches };
+}

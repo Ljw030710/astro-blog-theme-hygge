@@ -9,20 +9,24 @@ import { sitePath } from '../lib/paths';
       <input
         type="search"
         id="search-input"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls="search-results"
+        aria-expanded="false"
         aria-label="搜索文章标题、正文或标签"
-        placeholder="搜索文章标题、正文或标签…"
+        placeholder="用空格分隔关键词，输入 #标签 筛选"
         autocomplete="off"
       />
       <button type="button" id="close-search-btn" class="esc-btn font-mono" aria-label="关闭搜索">ESC</button>
     </div>
-    <div id="search-results" class="search-results"></div>
+    <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果"></div>
     <div id="search-status" role="status" class="empty-hint" hidden></div>
     <button type="button" id="retry-search" hidden>重新加载</button>
   </div>
 </dialog>
 
 <template id="search-result">
-  <a class="result-item">
+  <a class="result-item" role="option" tabindex="-1" aria-selected="false">
     <div class="result-top">
       <span class="result-title"></span>
       <span class="result-date font-mono"></span>
@@ -33,7 +37,20 @@ import { sitePath } from '../lib/paths';
 </template>
 
 <script>
-  import type { SearchEntry } from '../lib/searchText';
+  import { searchEntries, type SearchEntry } from '../lib/searchText';
+
+  function highlight(node: Element, text: string, pattern: RegExp | null) {
+    let offset = 0;
+    if (pattern) {
+      for (const match of text.matchAll(pattern)) {
+        const mark = document.createElement('mark');
+        mark.textContent = match[0];
+        node.append(document.createTextNode(text.slice(offset, match.index)), mark);
+        offset = match.index + match[0].length;
+      }
+    }
+    node.append(document.createTextNode(text.slice(offset)));
+  }
 
   const dialog = document.querySelector<HTMLDialogElement>('#search-dialog');
   const openBtn = document.querySelector('#open-search-btn');
@@ -46,6 +63,23 @@ import { sitePath } from '../lib/paths';
     const indexUrl = dialog.dataset.index!;
     let entries: SearchEntry[] | undefined;
     let loading = false;
+    let selectedIndex = -1;
+
+    function selectResult(index: number, scroll = false) {
+      const previous = results.children[selectedIndex];
+      previous?.classList.remove('selected');
+      previous?.setAttribute('aria-selected', 'false');
+      const item = results.children[index];
+      selectedIndex = item ? index : -1;
+      if (!item) {
+        input.removeAttribute('aria-activedescendant');
+        return;
+      }
+      item.classList.add('selected');
+      item.setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', item.id);
+      if (scroll) item.scrollIntoView({ block: 'nearest' });
+    }
 
     function showStatus(message: string) {
       status.textContent = message;
@@ -55,34 +89,27 @@ import { sitePath } from '../lib/paths';
     function renderResults() {
       if (!entries) return;
       const query = input.value.trim().replace(/\s+/g, ' ');
-      const q = query.toLowerCase();
-      const matches = document.createDocumentFragment();
-      for (const entry of entries) {
-        const { title, description, tags, body } = entry;
-        const at = q ? body.toLowerCase().indexOf(q) : -1;
-        if (q && at < 0 && ![title, description, ...tags].some(s => s.toLowerCase().includes(q))) continue;
-
+      const { terms, matches } = searchEntries(entries, query);
+      const words = terms.map(t => t.replace(/^#/, '')).sort((a, b) => b.length - a.length);
+      const escaped = words.map(word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const pattern = escaped.length ? new RegExp(escaped.join('|'), 'giu') : null;
+      const fragment = document.createDocumentFragment();
+      matches.forEach(({ entry, snippet }, index) => {
         const item = template.content.firstElementChild!.cloneNode(true) as HTMLAnchorElement;
         item.href = entry.url;
-        item.querySelector('.result-title')!.textContent = title;
+        item.id = `search-result-${index}`;
+        highlight(item.querySelector('.result-title')!, entry.title, pattern);
         item.querySelector('.result-date')!.textContent = entry.date;
-        item.querySelector('.result-tags')!.textContent = tags.map(t => `#${t}`).join(' · ');
-        const snippet = item.querySelector('.result-desc')!;
-        if (at < 0) {
-          snippet.textContent = description || body.slice(0, 120);
-        } else {
-          const start = Math.max(0, at - 24);
-          const end = at + q.length;
-          const mark = document.createElement('mark');
-          mark.textContent = body.slice(at, end);
-          snippet.append(start ? '…' : '', body.slice(start, at), mark,
-            body.slice(end, end + 72), end + 72 < body.length ? '…' : '');
-        }
-        matches.append(item);
-      }
-      results.replaceChildren(matches);
+        highlight(item.querySelector('.result-desc')!, snippet, pattern);
+        highlight(item.querySelector('.result-tags')!, entry.tags.map(t => `#${t}`).join(' · '), pattern);
+        item.addEventListener('mouseenter', () => selectResult(index));
+        fragment.append(item);
+      });
+      results.replaceChildren(fragment);
       results.scrollTop = 0;
-      showStatus(results.childElementCount ? '' : (q ? `未找到与“${query}”匹配的文章` : '暂无已发布的文章'));
+      input.setAttribute('aria-expanded', String(matches.length > 0));
+      selectResult(0);
+      showStatus(matches.length ? '' : (query ? `未找到与“${query}”匹配的文章` : '暂无已发布的文章'));
     }
 
     async function loadIndex() {
@@ -120,17 +147,37 @@ import { sitePath } from '../lib/paths';
       loadIndex();
     });
     input.addEventListener('input', renderResults);
+    input.addEventListener('keydown', (event) => {
+      const count = results.childElementCount;
+      if (!count || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        selectResult((selectedIndex + step + count) % count, true);
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        results.querySelector<HTMLAnchorElement>('.selected')?.click();
+      }
+    });
     dialog.querySelector('#close-search-btn')?.addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
     });
     window.addEventListener('keydown', (event) => {
-      if (event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return;
+      if (event.defaultPrevented || event.isComposing) return;
+      const toggle = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
+      if (dialog.open && toggle) {
+        event.preventDefault();
+        if (!event.repeat) dialog.close();
+        return;
+      }
+      if (document.querySelector('dialog[open]')) return;
       const active = document.activeElement;
       if (active instanceof HTMLElement && (active.isContentEditable || active.matches('input, textarea, select'))) return;
-      if (event.key === '/' || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k')) {
+      const slash = event.key === '/' && !(event.metaKey || event.ctrlKey || event.altKey);
+      if (slash || toggle) {
         event.preventDefault();
-        openSearch();
+        if (!event.repeat) openSearch();
       }
     });
   }
@@ -170,7 +217,6 @@ import { sitePath } from '../lib/paths';
     flex: 1;
     min-width: 0;
     border: none;
-    outline: none;
     background: transparent;
     color: var(--fg);
     font-size: 1rem;
@@ -196,9 +242,10 @@ import { sitePath } from '../lib/paths';
     border-radius: 6px;
     transition: background-color 0.14s ease;
   }
-  .search-results :global(.result-item:hover),
+  .search-results :global(.result-item.selected),
   .search-results :global(.result-item:focus-visible) {
     background: var(--bg-subtle);
+    box-shadow: inset 2px 0 var(--accent);
   }
   .search-results :global(.result-top) {
     display: flex;

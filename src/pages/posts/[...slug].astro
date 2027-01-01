@@ -78,7 +78,7 @@ const tocItems = (SITE_CONFIG.features.toc ? headings : [])
 
           {SITE_CONFIG.features.readingControls && (
             <div class="meta-controls font-sans">
-              <button type="button" id="toggle-focus-btn" class="ctrl-btn">专注</button>
+              <button type="button" id="toggle-focus-btn" class="ctrl-btn" aria-pressed="false">专注</button>
               <button type="button" id="copy-link-btn" class="ctrl-btn">复制链接</button>
               <span class="ctrl-sep">|</span>
               <button type="button" id="font-dec-btn" class="ctrl-btn font-mono" aria-label="缩小字号">A-</button>
@@ -128,7 +128,7 @@ const tocItems = (SITE_CONFIG.features.toc ? headings : [])
   </article>
 
   <!-- Minimalist Floating TOC & Back-to-Top Capsule (fades in after scrolling past header) -->
-  <div class="floating-dock font-sans" id="floating-dock" aria-hidden="true">
+  <div class="floating-dock font-sans" id="floating-dock" aria-hidden="true" inert>
     {tocItems.length > 1 && (
       <div class="floating-toc-panel" id="floating-toc-panel" hidden>
         <div class="ftoc-head font-mono">
@@ -151,7 +151,7 @@ const tocItems = (SITE_CONFIG.features.toc ? headings : [])
     <div class="dock-pill font-mono">
       {tocItems.length > 1 && (
         <>
-          <button type="button" id="toggle-ftoc-btn" class="dock-btn" aria-expanded="false">
+          <button type="button" id="toggle-ftoc-btn" class="dock-btn" aria-expanded="false" aria-controls="floating-toc-panel">
             <span class="dock-dot" aria-hidden="true"></span>
             <span id="dock-current-label">目录</span>
           </button>
@@ -166,25 +166,38 @@ const tocItems = (SITE_CONFIG.features.toc ? headings : [])
 
   <script>
     import { copyText } from '../../lib/clipboard';
-    let scale = 1.0;
-    const applyScale = () => {
-      document.body.style.setProperty('--reading-scale', scale.toFixed(2));
-    };
 
-    document.getElementById('font-dec-btn')?.addEventListener('click', () => {
-      scale = Math.max(0.86, scale - 0.07);
-      applyScale();
-    });
+    const root = document.documentElement;
+    const decrease = document.querySelector<HTMLButtonElement>('#font-dec-btn');
+    const increase = document.querySelector<HTMLButtonElement>('#font-inc-btn');
+    let scale = Number(getComputedStyle(root).getPropertyValue('--reading-scale')) || 1;
 
-    document.getElementById('font-inc-btn')?.addEventListener('click', () => {
-      scale = Math.min(1.24, scale + 0.07);
-      applyScale();
-    });
+    function syncScaleButtons() {
+      if (decrease) decrease.disabled = scale <= 0.86;
+      if (increase) increase.disabled = scale >= 1.24;
+    }
+
+    function changeScale(delta: number) {
+      scale = Math.max(0.86, Math.min(1.24, Number((scale + delta).toFixed(2))));
+      root.style.setProperty('--reading-scale', String(scale));
+      syncScaleButtons();
+      try {
+        localStorage.setItem('hygge-reading-scale', String(scale));
+      } catch {
+        // Keep the current page usable when storage is unavailable.
+      }
+      onScrollUpdate();
+    }
+
+    syncScaleButtons();
+    decrease?.addEventListener('click', () => changeScale(-0.07));
+    increase?.addEventListener('click', () => changeScale(0.07));
 
     const focusBtn = document.getElementById('toggle-focus-btn');
     focusBtn?.addEventListener('click', () => {
       const active = document.body.classList.toggle('focus-mode');
       focusBtn.textContent = active ? '退出专注' : '专注';
+      focusBtn.setAttribute('aria-pressed', String(active));
     });
 
     const copyBtn = document.getElementById('copy-link-btn');
@@ -197,6 +210,7 @@ const tocItems = (SITE_CONFIG.features.toc ? headings : [])
     const dock = document.getElementById('floating-dock');
     const panel = document.getElementById('floating-toc-panel');
     const toggleTocBtn = document.getElementById('toggle-ftoc-btn');
+    const currentLabel = document.getElementById('dock-current-label');
     const closeTocBtn = document.getElementById('close-ftoc-btn');
     const topBtn = document.getElementById('scroll-top-btn');
     const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-ftoc-link]'));
@@ -205,6 +219,7 @@ const tocItems = (SITE_CONFIG.features.toc ? headings : [])
       if (!panel || !toggleTocBtn) return;
       panel.hidden = !open;
       toggleTocBtn.setAttribute('aria-expanded', String(open));
+      if (open) (panel.querySelector<HTMLAnchorElement>('a.active') ?? tocLinks[0])?.focus();
     }
 
     toggleTocBtn?.addEventListener('click', (e) => {
@@ -212,7 +227,17 @@ const tocItems = (SITE_CONFIG.features.toc ? headings : [])
       setPanelOpen(Boolean(panel?.hidden));
     });
 
-    closeTocBtn?.addEventListener('click', () => setPanelOpen(false));
+    function dismissPanel() {
+      setPanelOpen(false);
+      toggleTocBtn?.focus({ preventScroll: true });
+    }
+
+    closeTocBtn?.addEventListener('click', dismissPanel);
+    if (panel) document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !panel.hidden && !document.querySelector('dialog[open]')) {
+        dismissPanel();
+      }
+    });
 
     tocLinks.forEach((link) => {
       link.addEventListener('click', () => setPanelOpen(false));
@@ -226,25 +251,27 @@ const tocItems = (SITE_CONFIG.features.toc ? headings : [])
 
     topBtn?.addEventListener('click', () => {
       setPanelOpen(false);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
     });
 
     const railToc = document.getElementById('rail-toc');
     const railLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
-    let railActive = '';
+    let currentSlug: string | undefined;
 
     function markRail(slug: string) {
-      if (slug === railActive) return;
-      railActive = slug;
       for (const link of railLinks) {
         if (link.dataset.tocLink !== slug) {
           link.removeAttribute('aria-current');
           continue;
         }
         link.setAttribute('aria-current', 'location');
-        if (railToc) {
-          const offset = link.getBoundingClientRect().top - railToc.getBoundingClientRect().top;
-          railToc.scrollTop += offset - railToc.clientHeight / 2;
+        if (railToc && railToc.scrollHeight > railToc.clientHeight) {
+          const bounds = railToc.getBoundingClientRect();
+          const item = link.getBoundingClientRect();
+          if (item.top < bounds.top || item.bottom > bounds.bottom) {
+            railToc.scrollTop += item.top - bounds.top - (bounds.height - item.height) / 2;
+          }
         }
       }
     }
@@ -262,23 +289,41 @@ const tocItems = (SITE_CONFIG.features.toc ? headings : [])
         setPanelOpen(false);
       }
 
-      if (headingEls.length > 0) {
-        let activeSlug = headingEls[0]!.id;
+      if (!headingEls.length) return;
+      const atBottom = window.innerHeight + window.scrollY >= root.scrollHeight - 8;
+      let activeSlug = '';
+      if (atBottom) {
+        activeSlug = headingEls[headingEls.length - 1]!.id;
+      } else {
         for (const h of headingEls) {
-          if (h.getBoundingClientRect().top <= 135) {
-            activeSlug = h.id;
-          } else {
-            break;
-          }
+          if (h.getBoundingClientRect().top > 135) break;
+          activeSlug = h.id;
         }
-        tocLinks.forEach((a) => {
-          a.classList.toggle('active', a.dataset.ftocLink === activeSlug);
-        });
-        markRail(activeSlug);
       }
+      if (activeSlug === currentSlug) return;
+      currentSlug = activeSlug;
+      let label = '';
+      for (const link of tocLinks) {
+        const active = link.dataset.ftocLink === activeSlug;
+        link.classList.toggle('active', active);
+        if (active) label = link.querySelector('.ftoc-txt')?.textContent || '';
+      }
+      if (currentLabel) currentLabel.textContent = label || '目录';
+      toggleTocBtn?.setAttribute('aria-label', label ? `目录，当前章节 ${label}` : '目录');
+      markRail(activeSlug || headingEls[0]!.id);
     }
 
     window.addEventListener('scroll', onScrollUpdate, { passive: true });
+    window.addEventListener('resize', () => {
+      // The rail can reappear with the same active heading but a different scroll range.
+      currentSlug = undefined;
+      onScrollUpdate();
+      if (railToc?.clientHeight && panel && !panel.hidden) {
+        const restoreFocus = panel.contains(document.activeElement);
+        setPanelOpen(false);
+        if (restoreFocus) railToc.querySelector<HTMLAnchorElement>('a[aria-current]')?.focus({ preventScroll: true });
+      }
+    });
     onScrollUpdate();
   </script>
 </BaseLayout>
@@ -354,7 +399,11 @@ const tocItems = (SITE_CONFIG.features.toc ? headings : [])
     border-radius: 3px;
     transition: color 0.15s ease, background-color 0.15s ease;
   }
-  .ctrl-btn:hover {
+  .ctrl-btn:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+  .ctrl-btn:enabled:hover {
     color: var(--fg);
     background: var(--bg-subtle);
   }
@@ -455,6 +504,12 @@ const tocItems = (SITE_CONFIG.features.toc ? headings : [])
   .dock-btn:hover {
     color: var(--fg);
     background: var(--bg-subtle);
+  }
+  #dock-current-label {
+    max-width: min(14rem, 50vw);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .dock-dot {
     width: 5px;
